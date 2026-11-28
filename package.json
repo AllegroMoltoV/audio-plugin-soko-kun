@@ -25,9 +25,9 @@
   "homepage": "https://github.com/AllegroMoltoV/audio-plugin-soko-kun#readme",
   "private": "true",
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^1.2.4",
+    "@cloudflare/workers-oauth-provider": "^1.3.0",
     "@modelcontextprotocol/server": "^2.4.0",
-    "hono": "^4.13.19",
+    "hono": "^4.13.22",
     "zod": "^4.6.7"
   },
   "devDependencies": {
