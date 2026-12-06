@@ -1,6 +1,7 @@
 # Audio Plugin Soko-kun (音のプラグイン倉庫くん)
 
 [![Audio Plugin Soko-kun MCP connector](https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/audio-plugin-soko-kun/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/audio-plugin-soko-kun)
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/audio-soko-kun)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/VST_Compatible_Logo_Steinberg_negative.png">
@@ -366,3 +367,11 @@ MIT License です。[LICENSE](LICENSE) を参照してください。VST Compat
 - VST 3・CLAP・LV2・Audio Unit のバンドルを zip の中から検出する中身の検査と、宣言ファイル `.audio-soko-kun/` を加えました。
 - 開発の実践のレビューを、ルールで判定する項目と LLM が判定する項目に分けました。差分が大きいだけでは確認待ちにせず、変更されたファイルの一覧から計算した事実で判断します。
 - macOS の配布物は、署名と公証の判定を実装するまで案内しません。
+
+---
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://a11v.dev/logo-on-dark.svg"><img src="https://a11v.dev/logo-on-light.svg" alt="a11v lab" width="120"></picture>
+
+by [a11v lab](https://a11v.dev/audio-soko-kun).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
