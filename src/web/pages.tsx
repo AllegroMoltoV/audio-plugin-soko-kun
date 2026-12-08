@@ -691,7 +691,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
         {release.assets.map((asset) => (
           <div class="download-item">
             <a class="button" href={asset.downloadUrl} rel="noopener noreferrer">
-              {t.download}
+              {asset.os.length > 0 ? t.downloadFor(osList(t, asset.os)) : t.download}
             </a>
             <p>
               {release.tag} / <span translate="no">{asset.name}</span> / {formatSize(asset.size, lang)}
@@ -703,6 +703,10 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
             </p>
           </div>
         ))}
+        {/* README が無いリポジトリでは #readme が無視されてトップが開くため、README の有無で分けない (docs/design/ui.md)。 */}
+        <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener noreferrer">
+          {t.readmeButton}
+        </a>
         <p>{t.downloadNote}</p>
       </div>
       {view.macosNotGuided ? (
