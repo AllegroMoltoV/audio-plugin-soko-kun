@@ -32,6 +32,20 @@ describe('Web', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
   });
 
+  // 利用者がダウンロードの前に説明と使い方を読めるよう、ダウンロードの枠の中に README への導線を置く。
+  it('詳細ページのダウンロードの枠に、リポジトリの README へのボタンを出す', async () => {
+    await register();
+    await markListable(env.DB);
+    const html = await (await SELF.fetch(`${ORIGIN}/plugins/${OWNER}/${REPO}?lang=en`)).text();
+    const start = html.indexOf('class="download"');
+    const box = html.slice(start, html.indexOf('<h2', start));
+    expect(start).toBeGreaterThan(-1);
+    expect(box).toContain(`href="https://github.com/${OWNER}/${REPO}#readme"`);
+    expect(box).toContain('Read the description and usage (GitHub)');
+    // ダウンロードボタンは、配布物の中身の検査で見つけた OS を文言に入れる。フィクスチャの zip は Windows 向け。
+    expect(box).toContain('Download for Windows');
+  });
+
   // DAW のオーディオプラグインを作る相談を受けた AI エージェントが、作り方と掲載の条件を一度で読めるようにする。
   // VST の語を表示するページにはロゴが要る (ADR 0004) ため、テキストの本文には VST の語を書かない。
   it('/llms.txt に、スキルの導入のコマンドと MCP の接続先を出し、VST の語は出さない', async () => {

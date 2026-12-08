@@ -107,6 +107,8 @@ export interface Dict {
   repository: string;
   releaseList: string;
   download: string;
+  downloadFor: (os: string) => string;
+  readmeButton: string;
   filesAndChecks: string;
   file: string;
   size: string;
@@ -276,6 +278,8 @@ const en: Dict = {
   repository: 'GitHub repository',
   releaseList: 'GitHub releases',
   download: 'Download from GitHub',
+  downloadFor: (os) => `Download for ${os}`,
+  readmeButton: 'Read the description and usage (GitHub)',
   filesAndChecks: 'Files and checks',
   file: 'File',
   size: 'Size',
@@ -465,6 +469,8 @@ const ja: Dict = {
   repository: 'GitHub リポジトリ',
   releaseList: 'GitHub リリース一覧',
   download: 'GitHub からダウンロード',
+  downloadFor: (os) => `${os} 版をダウンロード`,
+  readmeButton: '説明と使い方を見る (GitHub)',
   filesAndChecks: '配布物と検査',
   file: 'ファイル',
   size: 'サイズ',
@@ -654,6 +660,8 @@ const zhHans: Dict = {
   repository: 'GitHub 仓库',
   releaseList: 'GitHub 发布列表',
   download: '从 GitHub 下载',
+  downloadFor: (os) => `下载 ${os} 版`,
+  readmeButton: '查看说明与用法 (GitHub)',
   filesAndChecks: '文件与检查',
   file: '文件',
   size: '大小',
@@ -835,6 +843,8 @@ const zhHant: Dict = {
   repository: 'GitHub 儲存庫',
   releaseList: 'GitHub 發行列表',
   download: '從 GitHub 下載',
+  downloadFor: (os) => `下載 ${os} 版`,
+  readmeButton: '查看說明與用法 (GitHub)',
   filesAndChecks: '檔案與檢查',
   file: '檔案',
   checks: '檢查',
@@ -1020,6 +1030,8 @@ const ko: Dict = {
   repository: 'GitHub 저장소',
   releaseList: 'GitHub 릴리스 목록',
   download: 'GitHub에서 다운로드',
+  downloadFor: (os) => `${os}용 다운로드`,
+  readmeButton: '설명과 사용법 보기 (GitHub)',
   filesAndChecks: '배포 파일과 검사',
   file: '파일',
   size: '크기',
@@ -1208,6 +1220,8 @@ const ptBR: Dict = {
   repository: 'Repositório no GitHub',
   releaseList: 'Versões no GitHub',
   download: 'Baixar do GitHub',
+  downloadFor: (os) => `Baixar para ${os}`,
+  readmeButton: 'Ver descrição e uso (GitHub)',
   filesAndChecks: 'Arquivos e verificações',
   file: 'Arquivo',
   size: 'Tamanho',
@@ -1399,6 +1413,8 @@ const es419: Dict = {
   repository: 'Repositorio en GitHub',
   releaseList: 'Versiones en GitHub',
   download: 'Descargar de GitHub',
+  downloadFor: (os) => `Descargar para ${os}`,
+  readmeButton: 'Ver descripción y uso (GitHub)',
   filesAndChecks: 'Archivos y revisiones',
   file: 'Archivo',
   size: 'Tamaño',

@@ -225,8 +225,11 @@ details.shot[open] summary { display: none; }
 .download { margin: 12px 0; padding: 10px; text-align: center; background: var(--sub-pale); border: 1px solid var(--sub-dark); }
 .download a.button { display: inline-block; padding: 6px 22px; font-size: 14px; font-weight: bold; color: var(--on-primary); text-decoration: none; background: var(--primary) linear-gradient(var(--primary-light), var(--primary)); border: 1px solid var(--primary-dark); border-radius: 3px; }
 .download a.button:visited, .download a.button:hover { color: var(--on-primary); }
+/* 説明と使い方のボタンは、ダウンロードボタンより控えめに、本文の背景に平らな枠線で描く。上の 2 つと詳細度が同じため、この後ろに置く。 */
+.download a.button.secondary { margin-top: 10px; padding: 5px 16px; font-size: 13px; color: var(--heading); background: var(--paper); border: 1px solid var(--heading); }
+.download a.button.secondary:visited, .download a.button.secondary:hover { color: var(--heading); }
 .download p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
-.download-item + .download-item { margin-top: 10px; padding-top: 10px; border-top: 1px dotted var(--sub-dark); }
+.download-item + .download-item { margin-top: 10px; }
 table.info { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
 table.info th, table.info td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; vertical-align: top; }
 table.info th { width: 8.5rem; background: var(--surface); font-weight: normal; }
