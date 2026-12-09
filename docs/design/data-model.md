@@ -147,9 +147,9 @@ OAuth のクライアント・認可・トークンの情報は D1 ではなく 
 | 経路 | 対象のパス | 上限 |
 | --- | --- | --- |
 | `oauth` | `/authorize`・`/callback`・`/oauth/token`・`/oauth/register` | IP アドレスあたり 1 分 20 回 |
-| `public` | `oauth` と OAuth のメタデータ以外のすべてのパス。`/mcp`・Web カタログ・`/internal/` 配下を含む | IP アドレスあたり 1 分 120 回 |
+| `public` | `oauth`・OAuth のメタデータ・静的アセット以外のすべてのパス。`/mcp`・Web カタログ・`/internal/` 配下を含む | IP アドレスあたり 1 分 120 回 |
 
-`/.well-known/oauth-authorization-server` と `/.well-known/oauth-protected-resource` で始まる OAuth のメタデータには、レート制限を設けません。それ以外の `/.well-known/` 配下は `public` の経路として数えます。送信元 IP アドレスは要求ヘッダー `CF-Connecting-IP` から得ます。上限を超えた要求には、429 と `Retry-After: 60` を返します。60 分より前の窓の行は、Cron の定期処理で削除します。
+`/.well-known/oauth-authorization-server` と `/.well-known/oauth-protected-resource` で始まる OAuth のメタデータには、レート制限を設けません。それ以外の `/.well-known/` 配下は `public` の経路として数えます。静的アセット (`/og.png`・`/logo.png`・`/images/` の下の画像) と、旧いドメインから転送する要求にも、レート制限を設けません。どちらも、レート制限より前に応答します ([アーキテクチャ](architecture.md) の「要求の流れ」)。送信元 IP アドレスは要求ヘッダー `CF-Connecting-IP` から得ます。上限を超えた要求には、429 と `Retry-After: 60` を返します。60 分より前の窓の行は、Cron の定期処理で削除します。
 
 ## release_checks
 

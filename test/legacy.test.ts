@@ -147,9 +147,8 @@ describe('旧い URL の MCP に足す移行の案内', () => {
       await SELF.fetch(rpc('tools/call', { name: 'search_plugins', arguments: {} }, '?moved_from=legacy')),
     );
     const payload = JSON.parse((call.content as Array<{ text: string }>)[0]?.text ?? '{}') as { notice?: string };
-    expect(payload.notice).toContain(`claude mcp add --transport http audio-plugin-soko-kun ${ORIGIN}/mcp`);
-    // プラグインから入れたサーバーは claude mcp remove で消せないため、プラグインの更新の手順を添える。
-    expect(payload.notice).toContain('claude plugin update audio-soko-kun-plugin-dev@audio-plugin-soko-kun');
+    // 案内の文言は確かめず、新しい接続先が ORIGIN から入ることだけを確かめる (docs/design/testing.md の書かないテスト)。
+    expect(payload.notice).toContain(`moved to ${ORIGIN}/mcp`);
   });
 
   it('印があっても、作者のツールの認証の振り分けは変わらない', async () => {

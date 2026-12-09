@@ -112,7 +112,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、まだ旧いドメインです。新しいドメインは、切り替えの前に配信を始めるために足しています。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers` と `observability` は、既定の環境から引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、まだ旧いドメインです。新しいドメインは、切り替えの前に配信を始めるために足しています。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
 
 | 項目 | 値 |
 | --- | --- |
