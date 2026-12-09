@@ -6,10 +6,11 @@ import { Budget } from '../../src/budget';
 import {
   type CronReport,
   DISPATCH_RESERVE,
+  DOWNLOADS_PER_RUN,
   FINAL_QUERIES,
   FINAL_RESERVE,
   MALWAREBAZAAR_PER_RUN,
-  POST_SYNC_QUERIES,
+  PRE_SYNC_QUERIES,
   recordListings,
   runCron,
   runDownloads,
@@ -298,8 +299,8 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       RELEASE_CHECK_COST,
     );
     // 照会は D1 のクエリを 2 件使う。検査は開始の時点で 6 件を求める (runReleaseChecks)。
-    // 検査の間は、同期の最初の読み込みの 1 件と同期の後の段の取り分けも残す。
-    expect(budget.maxD1Queries - (FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES) - 2).toBeGreaterThanOrEqual(6);
+    // 検査の間は、同期の最初の読み込みの 1 件と同期より前の 4 段の取り分けも残す。
+    expect(budget.maxD1Queries - (FINAL_QUERIES + 1 + SYNC_QUERIES + PRE_SYNC_QUERIES) - 2).toBeGreaterThanOrEqual(6);
   });
 
   // 同期 1 件は外部呼び出しを 2 件使う。同期を先に行うと、21 件の同期で検査 1 件の分 (RELEASE_CHECK_COST) が残らない。
@@ -414,9 +415,9 @@ describe('runCron の新しい版の検査と同期の優先', () => {
   });
 });
 
-// 同期の後の段 (掲載の記録、ダウンロード数の記録と README の照合、翻訳、表示用の画像の作成) が、掲載のプラグインの数によらず
-// 毎回 D1 の予算を得ること。
-describe('runCron の同期の後の段の D1 の取り分け', () => {
+// 同期より前の 4 段 (掲載の記録、ダウンロード数の記録と README の照合、翻訳、表示用の画像の作成) が、掲載のプラグインの数によらず
+// 毎回外部呼び出しと D1 の予算を得ること。
+describe('runCron の同期より前の 4 段の取り分け', () => {
   // 本番と同じく翻訳の段が D1 を使うよう、Workers AI を差し替える。テストの環境には AI の接続が無い。
   const withAi = () =>
     ({
@@ -424,8 +425,13 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
       AI: { run: async () => ({ output: [{ type: 'message', content: [{ text: 'Ein Plugin.' }] }] }) },
     }) as unknown as typeof env;
 
-  // 最新の版を読み終え、画像も取得済みの、変化の無いプラグイン。その日のダウンロード数は記録済みにする。
-  async function seedUnchangedPlugins(count: number): Promise<void> {
+  // 最新の版を読み終え、画像も取得済みの、変化の無いプラグイン。既定では、その日のダウンロード数は記録済みにする。
+  // recorded を false にすると記録が未になり、readmeHeld を true にすると README の照合の対象になる。
+  async function seedUnchangedPlugins(
+    count: number,
+    options: { recorded?: boolean; summary?: string | null; readmeHeld?: boolean } = {},
+  ): Promise<void> {
+    const { recorded = true, summary = null, readmeHeld = false } = options;
     const stamp = '2000-01-01T00:00:00Z';
     const today = new Date().toISOString().slice(0, 10);
     for (let i = 0; i < count; i += 1) {
@@ -433,18 +439,19 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
       await env.DB.batch([
         env.DB.prepare(
           `INSERT INTO plugins (id, github_repo_id, owner, repo, license_spdx, submitter_github_id, created_at, updated_at,
-             last_synced_at, releases_etag, images_tag)
-           VALUES (?, ?, ?, ?, 'MIT', 1, ?, ?, ?, 'etag', 'v1.0.0')`,
-        ).bind(id, 930000 + i, OWNER, `s${i}`, stamp, stamp, stamp),
+             last_synced_at, releases_etag, images_tag, summary, readme_held)
+           VALUES (?, ?, ?, ?, 'MIT', 1, ?, ?, ?, 'etag', 'v1.0.0', ?, ?)`,
+        ).bind(id, 930000 + i, OWNER, `s${i}`, stamp, stamp, stamp, summary, readmeHeld ? 1 : 0),
         env.DB.prepare(
           `INSERT INTO releases (github_release_id, plugin_id, tag, commit_sha, published_at, html_url)
            VALUES (?, ?, 'v1.0.0', ?, ?, ?)`,
         ).bind(940000 + i, id, 'a'.repeat(40), stamp, `https://github.com/${OWNER}/s${i}/releases/tag/v1.0.0`),
-        env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, 0)').bind(id, today),
+        ...(recorded
+          ? [env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, 0)').bind(id, today)]
+          : []),
       ]);
     }
   }
-
   const unchangedHandlers = () => [
     http.get('https://api.github.com/repositories/:id', ({ params }) => {
       const id = Number(params.id);
@@ -463,31 +470,39 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     ),
   ];
 
-  // runCron が段の前に取り分ける D1 のクエリの件数を記録する。
+  // runCron が段の前に取り分ける外部呼び出しと D1 のクエリの件数を記録する。
   class RecordingBudget extends Budget {
     readonly reservedQueries: number[] = [];
+    readonly reservedSubrequests: number[] = [];
     override reserve(subrequests: number, d1Queries: number): void {
       this.reservedQueries.push(d1Queries);
+      this.reservedSubrequests.push(subrequests);
       super.reserve(subrequests, d1Queries);
     }
   }
 
   // 取り分けの件数は、結果だけでは確かめられない。変化の無いプラグインだけの起動では、同期が先に外部呼び出しの予算で止まり、
   // D1 の取り分けを減らしても結果が変わらないため。そのため、取り分けの記録で確かめる。
-  it('起動の初め・新しい版の検査の間・同期の間・同期の後で、D1 のクエリを取り分ける', async () => {
+  it('起動の初め・新しい版の検査の間・同期より前の 4 段の間・同期の間で、外部呼び出しと D1 のクエリを取り分ける', async () => {
     const budget = new RecordingBudget();
     await runCron(env, budget);
     expect(budget.reservedQueries).toEqual([
       FINAL_QUERIES,
-      FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES,
-      FINAL_QUERIES + POST_SYNC_QUERIES,
+      FINAL_QUERIES + 1 + SYNC_QUERIES + PRE_SYNC_QUERIES,
+      FINAL_QUERIES + 1 + SYNC_QUERIES,
       FINAL_QUERIES,
+    ]);
+    expect(budget.reservedSubrequests).toEqual([
+      FINAL_RESERVE,
+      FINAL_RESERVE + SYNC_COST,
+      FINAL_RESERVE + SYNC_COST,
+      FINAL_RESERVE,
     ]);
   });
 
-  // 取り分けの件数を、後の 4 段が D1 を最も多く使う流れと結び付ける。段を足したときや、段の D1 の件数を変えたときに、
+  // 取り分けの件数を、4 段が D1 を最も多く使う流れと結び付ける。段を足したときや、段の D1 の件数を変えたときに、
   // 取り分けの不足を見逃さないようにする。
-  it('後の 4 段が D1 を最も多く使う流れでは、使う件数が取り分けの件数と等しい', async () => {
+  it('4 段が D1 を最も多く使う流れでは、使う件数が取り分けの件数と等しい', async () => {
     await registerFixture();
     await env.DB.prepare("UPDATE plugins SET summary = 'An audio plugin.'").run();
     await env.DB.prepare(
@@ -523,7 +538,7 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     expect(report.downloadsRecorded).toBe(1);
     expect(translated).toBeGreaterThan(0);
     expect(previews).toBe(1);
-    expect(budget.d1Queries).toBe(POST_SYNC_QUERIES);
+    expect(budget.d1Queries).toBe(PRE_SYNC_QUERIES);
   });
 
   // 取り分けを外部呼び出しの側にも足すと、照会が上限まである起動で新しい版の検査が始まらなくなる。
@@ -554,6 +569,75 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     expect(state?.config_fetched_at).not.toBeNull();
     expect(state?.diff_state).not.toBe('pending');
     expect(report.stoppedBy).toBeUndefined();
+  });
+
+  // 同期を 4 段より先に行うと、プラグインが増えたときに 4 段が外部呼び出しを得られない (2026-12-09 の測定)。
+  it('変化の無いプラグインが 30 件でも、4 段が上限まで進み、同期も進む', async () => {
+    await seedUnchangedPlugins(30, { recorded: false, summary: 'An audio plugin.', readmeHeld: true });
+    network.use(
+      ...unchangedHandlers(),
+      ...imageHandlers(),
+      ...downloadHandlers(),
+      http.get('https://api.github.com/repos/:owner/:repo/readme', () => new HttpResponse(null, { status: 404 })),
+    );
+    const report = await runCron(withAi());
+    expect(report.downloadsRecorded).toBe(DOWNLOADS_PER_RUN);
+    expect(report.translated).toBe(6);
+    expect(report.synced).toBeGreaterThanOrEqual(1);
+    expect(report.stoppedBy).toBeUndefined();
+  });
+
+  // 名前を変えたプラグインの記録は、古い名前の 301 の転送で見積もりを超え、4 段の中で予算の超過になる。同期は止めない。
+  it('4 段の中で予算を超えても、同期は進み、stoppedBy に記録する', async () => {
+    await seedUnchangedPlugins(3);
+    await env.DB.prepare("UPDATE plugins SET readme_held = 1 WHERE id = 'allegromoltov/s0'").run();
+    await env.DB.prepare("DELETE FROM download_snapshots WHERE plugin_id = 'allegromoltov/s0'").run();
+    network.use(
+      http.get(
+        `https://api.github.com/repos/${OWNER}/s0/releases`,
+        () =>
+          new HttpResponse(null, {
+            status: 301,
+            headers: { Location: 'https://api.github.com/repositories/930000/releases' },
+          }),
+      ),
+      http.get('https://api.github.com/repositories/:id/releases', () => HttpResponse.json([])),
+      http.get('https://api.github.com/repos/:owner/:repo/readme', () => new HttpResponse(null, { status: 404 })),
+      ...unchangedHandlers(),
+      ...imageHandlers(),
+    );
+    // 照会と検査の分として、外部呼び出しを先に 34 件使った状態にする。記録の見積もり 2 件は収まり、転送で 3 件目の README が溢れる。
+    const budget = new Budget();
+    for (let i = 0; i < 34; i += 1) budget.takeSubrequest();
+    const report = await runCron(withAi(), budget);
+    expect(report.stoppedBy).toBe('budget_subrequest');
+    expect(report.downloadsRecorded).toBe(0);
+    expect(report.synced).toBeGreaterThanOrEqual(1);
+  });
+
+  it('4 段の中で予算以外の例外が出ても、同期は進み、そのあと起動を例外で終える', async () => {
+    await seedUnchangedPlugins(3);
+    network.use(...unchangedHandlers(), ...imageHandlers(), ...downloadHandlers());
+    const target = {
+      ...env,
+      DB: new Proxy(env.DB, {
+        get(db, property) {
+          if (property === 'prepare') {
+            return (sql: string) => {
+              if (sql.includes('INSERT OR IGNORE INTO release_suspensions')) throw new Error('listing failure');
+              return db.prepare(sql);
+            };
+          }
+          const value = Reflect.get(db, property) as unknown;
+          return typeof value === 'function' ? value.bind(db) : value;
+        },
+      }),
+    } as unknown as typeof env;
+    await expect(runCron(target)).rejects.toThrow('listing failure');
+    const synced = await env.DB.prepare("SELECT count(*) AS n FROM plugins WHERE last_synced_at > '2001-01-01'").first<{
+      n: number;
+    }>();
+    expect(synced?.n).toBeGreaterThanOrEqual(1);
   });
 });
 
