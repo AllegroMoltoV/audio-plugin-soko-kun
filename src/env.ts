@@ -6,6 +6,11 @@ export interface Env {
   // Workers AI の呼び出しを通す AI Gateway の ID。本番だけに置き、その支出の上限で費用を止める。無い環境ではゲートウェイを通さない。
   AI_GATEWAY_ID?: string;
   ORIGIN: string;
+  // 旧いドメインのホスト (port を含む) をコンマで区切ったもの。ここへ来た要求は ORIGIN へ 308 で転送する (src/legacy.ts)。
+  // 無い環境と空の環境では転送しない。
+  LEGACY_HOSTS?: string;
+  // 静的アセット (public/)。/og.png・/logo.png・/images/ の下の画像は旧いドメインで転送できるよう Worker を先に通し、ここから返す。
+  ASSETS: Fetcher;
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
   MALWAREBAZAAR_AUTH_KEY?: string;

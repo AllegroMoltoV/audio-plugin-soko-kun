@@ -21,15 +21,24 @@
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "local-oauth-kv" }],
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
-  // /og.png と /logo.png を PNG のファイルのまま配信する。キャッシュとヘッダーは public/_headers で指定する。
-  "assets": { "directory": "./public" },
+  // /og.png・/logo.png・/images/ の下の画像を PNG のファイルのまま配信する。キャッシュとヘッダーは public/_headers で指定する。
+  // 既定ではアセットが Worker より先に返るため、旧いドメインで転送できるよう、この 3 つだけ Worker を先に通す (src/index.ts)。
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/og.png", "/logo.png", "/images/*"] },
   // テスト用の環境。Workers AI は実環境へつながるため定義せず、翻訳は行わない。
   "env": {
     // 本番の環境。binding は既定の環境から引き継がれないため、すべてここに書く。triggers と observability は引き継がれる。
     "production": {
       // AI_GATEWAY_ID: Workers AI の呼び出しを通す AI Gateway。その支出の上限で、派生元と合わせた費用を止める (docs/design/architecture.md)。
-      "vars": { "ORIGIN": "https://audio-soko-kun.allegromoltov.jp", "AI_GATEWAY_ID": "soko-kun-ai" },
-      "routes": [{ "pattern": "audio-soko-kun.allegromoltov.jp", "custom_domain": true }],
+      // LEGACY_HOSTS: 旧いドメイン。ここへ来た要求を ORIGIN へ 308 で転送する。空のあいだは転送しない (src/legacy.ts)。
+      "vars": {
+        "ORIGIN": "https://audio-soko-kun.allegromoltov.jp",
+        "AI_GATEWAY_ID": "soko-kun-ai",
+        "LEGACY_HOSTS": ""
+      },
+      "routes": [
+        { "pattern": "audio-soko-kun.allegromoltov.jp", "custom_domain": true },
+        { "pattern": "audio-soko-kun.a11v.dev", "custom_domain": true }
+      ],
       "d1_databases": [
         {
           "binding": "DB",

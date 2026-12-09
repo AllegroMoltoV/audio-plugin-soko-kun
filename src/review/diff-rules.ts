@@ -26,8 +26,9 @@ const URL_PATTERN = /https?:\/\/[^\s"'<>()`\]]+/gi;
 // git はパスに空白を含むと引用符を付けずに、非 ASCII を含むと引用符で囲んで見出しを出すが、この置き場所は ASCII のため
 // どの形でもそのまま残る。直前を行頭・空白・引用符に限り、data/.github/workflows/ のような入れ子のパスには当てない。
 const WORKFLOW_IN_HEADER = /(?:^diff --git |[\s"])[ab]\/\.github\/(?:workflows|actions|scripts)\//;
-// 本サービスと、README で SDK の文書へリンクする作者が多い規格の文書のホスト。
+// 本サービス (移行の前後の両方のドメイン) と、README で SDK の文書へリンクする作者が多い規格の文書のホスト。
 const ALLOWED_HOSTS = new Set([
+  'audio-soko-kun.a11v.dev',
   'audio-soko-kun.allegromoltov.jp',
   'steinbergmedia.github.io',
   'cleveraudio.org',
