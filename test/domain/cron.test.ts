@@ -4,12 +4,15 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { Budget } from '../../src/budget';
 import {
+  type CronReport,
   DISPATCH_RESERVE,
   FINAL_QUERIES,
   FINAL_RESERVE,
   MALWAREBAZAAR_PER_RUN,
+  POST_SYNC_QUERIES,
   recordListings,
   runCron,
+  runDownloads,
   SYNC_COST,
   SYNC_OUTAGE_FAILURES,
   SYNC_QUERIES,
@@ -17,6 +20,8 @@ import {
 import { RELEASE_CHECK_COST, runReleaseChecks } from '../../src/domain/release-checks';
 import { MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
 import { submitPlugin } from '../../src/domain/submit';
+import { runPreviews } from '../../src/previews';
+import { runTranslations } from '../../src/translate';
 import { markListable } from '../fixtures/checks';
 import {
   downloadHandlers,
@@ -28,7 +33,7 @@ import {
   releaseCheckHandlers,
   USER_TOKEN,
 } from '../fixtures/github';
-import { png, svg } from '../fixtures/images';
+import { png, svg, webp } from '../fixtures/images';
 import { network } from '../setup';
 
 const submitter = { githubUserId: 4242, githubToken: USER_TOKEN };
@@ -293,7 +298,8 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       RELEASE_CHECK_COST,
     );
     // 照会は D1 のクエリを 2 件使う。検査は開始の時点で 6 件を求める (runReleaseChecks)。
-    expect(budget.maxD1Queries - (FINAL_QUERIES + SYNC_QUERIES) - 2).toBeGreaterThanOrEqual(6);
+    // 検査の間は、同期の最初の読み込みの 1 件と同期の後の段の取り分けも残す。
+    expect(budget.maxD1Queries - (FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES) - 2).toBeGreaterThanOrEqual(6);
   });
 
   // 同期 1 件は外部呼び出しを 2 件使う。同期を先に行うと、21 件の同期で検査 1 件の分 (RELEASE_CHECK_COST) が残らない。
@@ -405,6 +411,149 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       expect(report.synced).toBeGreaterThanOrEqual(1);
       expect(report.stoppedBy).toBeUndefined();
     }
+  });
+});
+
+// 同期の後の段 (掲載の記録、ダウンロード数の記録と README の照合、翻訳、表示用の画像の作成) が、掲載のプラグインの数によらず
+// 毎回 D1 の予算を得ること。
+describe('runCron の同期の後の段の D1 の取り分け', () => {
+  // 本番と同じく翻訳の段が D1 を使うよう、Workers AI を差し替える。テストの環境には AI の接続が無い。
+  const withAi = () =>
+    ({
+      ...env,
+      AI: { run: async () => ({ output: [{ type: 'message', content: [{ text: 'Ein Plugin.' }] }] }) },
+    }) as unknown as typeof env;
+
+  // 最新の版を読み終え、画像も取得済みの、変化の無いプラグイン。その日のダウンロード数は記録済みにする。
+  async function seedUnchangedPlugins(count: number): Promise<void> {
+    const stamp = '2000-01-01T00:00:00Z';
+    const today = new Date().toISOString().slice(0, 10);
+    for (let i = 0; i < count; i += 1) {
+      const id = `allegromoltov/s${i}`;
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO plugins (id, github_repo_id, owner, repo, license_spdx, submitter_github_id, created_at, updated_at,
+             last_synced_at, releases_etag, images_tag)
+           VALUES (?, ?, ?, ?, 'MIT', 1, ?, ?, ?, 'etag', 'v1.0.0')`,
+        ).bind(id, 930000 + i, OWNER, `s${i}`, stamp, stamp, stamp),
+        env.DB.prepare(
+          `INSERT INTO releases (github_release_id, plugin_id, tag, commit_sha, published_at, html_url)
+           VALUES (?, ?, 'v1.0.0', ?, ?, ?)`,
+        ).bind(940000 + i, id, 'a'.repeat(40), stamp, `https://github.com/${OWNER}/s${i}/releases/tag/v1.0.0`),
+        env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, 0)').bind(id, today),
+      ]);
+    }
+  }
+
+  const unchangedHandlers = () => [
+    http.get('https://api.github.com/repositories/:id', ({ params }) => {
+      const id = Number(params.id);
+      return HttpResponse.json({
+        id,
+        name: `s${id - 930000}`,
+        owner: { login: OWNER },
+        private: false,
+        archived: false,
+        license: { spdx_id: 'MIT' },
+      });
+    }),
+    http.get(
+      'https://api.github.com/repos/:owner/:repo/releases/latest',
+      () => new HttpResponse(null, { status: 304 }),
+    ),
+  ];
+
+  // runCron が段の前に取り分ける D1 のクエリの件数を記録する。
+  class RecordingBudget extends Budget {
+    readonly reservedQueries: number[] = [];
+    override reserve(subrequests: number, d1Queries: number): void {
+      this.reservedQueries.push(d1Queries);
+      super.reserve(subrequests, d1Queries);
+    }
+  }
+
+  // 取り分けの件数は、結果だけでは確かめられない。変化の無いプラグインだけの起動では、同期が先に外部呼び出しの予算で止まり、
+  // D1 の取り分けを減らしても結果が変わらないため。そのため、取り分けの記録で確かめる。
+  it('起動の初め・新しい版の検査の間・同期の間・同期の後で、D1 のクエリを取り分ける', async () => {
+    const budget = new RecordingBudget();
+    await runCron(env, budget);
+    expect(budget.reservedQueries).toEqual([
+      FINAL_QUERIES,
+      FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES,
+      FINAL_QUERIES + POST_SYNC_QUERIES,
+      FINAL_QUERIES,
+    ]);
+  });
+
+  // 取り分けの件数を、後の 4 段が D1 を最も多く使う流れと結び付ける。段を足したときや、段の D1 の件数を変えたときに、
+  // 取り分けの不足を見逃さないようにする。
+  it('後の 4 段が D1 を最も多く使う流れでは、使う件数が取り分けの件数と等しい', async () => {
+    await registerFixture();
+    await env.DB.prepare("UPDATE plugins SET summary = 'An audio plugin.'").run();
+    await env.DB.prepare(
+      `INSERT INTO plugin_images (plugin_id, kind, blob_sha, content_type, width, height, bytes, fetched_at)
+       SELECT id, 'image', ?, 'image/png', 64, 64, ?, '2000-01-01T00:00:00Z' FROM plugins`,
+    )
+      .bind('b'.repeat(40), png(64, 64))
+      .run();
+    network.use(
+      ...downloadHandlers(),
+      http.get(
+        `${env.ORIGIN}/plugins/:owner/:repo/image`,
+        () => new HttpResponse(webp(64, 64), { headers: { 'Content-Type': 'image/webp' } }),
+      ),
+    );
+    const target = withAi();
+    const budget = new Budget();
+    const report: CronReport = {
+      scanned: 0,
+      synced: 0,
+      failed: 0,
+      translated: 0,
+      previews: 0,
+      downloadsRecorded: 0,
+      downloadsFailed: 0,
+      subrequests: 0,
+      d1Queries: 0,
+    };
+    await recordListings(target, budget);
+    await runDownloads(target, budget, report);
+    const translated = await runTranslations(target, budget);
+    const previews = await runPreviews(target, budget);
+    expect(report.downloadsRecorded).toBe(1);
+    expect(translated).toBeGreaterThan(0);
+    expect(previews).toBe(1);
+    expect(budget.d1Queries).toBe(POST_SYNC_QUERIES);
+  });
+
+  // 取り分けを外部呼び出しの側にも足すと、照会が上限まである起動で新しい版の検査が始まらなくなる。
+  it('照会が上限まであり検査を待つ版がある起動でも、新しい版の検査が進む', async () => {
+    await registerFixture();
+    for (let i = 0; i < MALWAREBAZAAR_PER_RUN; i += 1) {
+      await env.DB.prepare("INSERT INTO scans (digest, scanner, result) VALUES (?, 'malwarebazaar', 'pending')")
+        .bind(`sha256:${(0x100 + i).toString(16).padStart(64, '0')}`)
+        .run();
+    }
+    await seedUnchangedPlugins(16);
+    const counter = { mb: 0 };
+    network.use(
+      repoById(),
+      ...unchangedHandlers(),
+      ...githubHandlers(),
+      ...imageHandlers(),
+      ...downloadHandlers(),
+      ...scannerHandlers(counter),
+      ...releaseCheckHandlers(),
+    );
+    const report = await runCron(withAi());
+    const state = await env.DB.prepare('SELECT config_fetched_at, diff_state FROM release_checks').first<{
+      config_fetched_at: string | null;
+      diff_state: string;
+    }>();
+    expect(counter.mb).toBe(MALWAREBAZAAR_PER_RUN);
+    expect(state?.config_fetched_at).not.toBeNull();
+    expect(state?.diff_state).not.toBe('pending');
+    expect(report.stoppedBy).toBeUndefined();
   });
 });
 
