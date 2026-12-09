@@ -139,10 +139,10 @@ export const DISPATCH_RESERVE = 2;
 // 定期処理の最後の処理 (2 つの検証のワークフローの起動と、管理者の確認待ちの通知) に取り分ける外部呼び出しと D1 のクエリ。
 export const FINAL_RESERVE = DISPATCH_RESERVE + NOTIFY_RESERVE;
 export const FINAL_QUERIES = DISPATCH_RESERVE + NOTIFY_QUERIES;
-// 同期の後の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、ダウンロード数の記録 2
+// 同期より前の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、ダウンロード数の記録 2
 // (読み込み、batch)、翻訳 2 (読み込み、batch)、プレビュー 2 (読み込み、batch)。段を足すときや、段の D1 の件数を変えるときは
-// この値と、test/domain/cron.test.ts の「後の 4 段が D1 を最も多く使う流れ」のテストを直す。
-export const POST_SYNC_QUERIES = 3 + 2 + 2 + 2;
+// この値と、test/domain/cron.test.ts の「4 段が D1 を最も多く使う流れ」のテストを直す。
+export const PRE_SYNC_QUERIES = 3 + 2 + 2 + 2;
 
 async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: SyncRow): Promise<void> {
   const timestamp = now();
@@ -607,16 +607,16 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     subrequests: 0,
     d1Queries: 0,
   };
-  // 後段のループが予算を使い切っても、最後に 2 つの検証のワークフローの起動と管理者への通知ができるよう取り分けておく。
+  // 後の処理が予算を使い切っても、最後に 2 つの検証のワークフローの起動と管理者への通知ができるよう取り分けておく。
   budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
   try {
     await runScans(env, budget, report);
     // 新しい版の検査は掲載に直接つながるため、量がプラグインの数に比例する同期より先に行う (ADR 0007)。
-    // 検査の間は同期 1 件の分を後段に残し、検査が予算を使い切っても同期が進むようにする。検査で失敗しても後段は止めない。
+    // 検査の間は同期 1 件の分を後に残し、検査が予算を使い切っても同期が進むようにする。検査で失敗しても後の処理は止めない。
     // 本当のレート制限なら同期が自分の最初の呼び出しで検知して止まり、GitHub 全体の障害なら続けて失敗した時点で止まる。
-    // D1 は、同期の最初の読み込み 1 件と、同期の後の段の取り分けも残す。残さないと、検査が D1 を使い切ったときに
-    // 同期の最初の読み込みが予算切れになり、同期の後の段がすべて飛ぶ。
-    budget.reserve(FINAL_RESERVE + SYNC_COST, FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES);
+    // D1 は、同期の最初の読み込み 1 件と、同期より前の 4 段の取り分けも残す。残さないと、検査が D1 を使い切ったときに
+    // 4 段が D1 を得られない。
+    budget.reserve(FINAL_RESERVE + SYNC_COST, FINAL_QUERIES + 1 + SYNC_QUERIES + PRE_SYNC_QUERIES);
     try {
       report.releasesChecked = await runReleaseChecks(env, budget);
     } catch (error) {
@@ -624,18 +624,30 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
       else if (error instanceof GitHubError) report.releaseChecksSkipped = `github_${error.kind}`;
       else throw error;
     }
-    // 同期の量はプラグインの数に比例するため、同期の間は後段の D1 の分も取り分け、プラグインが増えても後段が D1 の予算を毎回得るようにする。
-    // 同期は 1 件ごとに SYNC_QUERIES の残りを確かめてから入るため、取り分けに食い込まない。外部呼び出しは取り分けない。
-    // 検査の間の取り分けと合わせると、照会が多い起動で新しい版の検査が始まらなくなるため。
-    budget.reserve(FINAL_RESERVE, FINAL_QUERIES + POST_SYNC_QUERIES);
-    await runSync(env, budget, report);
+    // 同期の量はプラグインの数に比例し、残りの予算をすべて使う。同期を先に行うと、プラグインが増えたときに後の 4 段が
+    // 外部呼び出しを得られない。そのため、1 回の起動で件数に上限のある 4 段を同期より先に行い、同期は最後に回して残りを使わせる。
+    // 4 段の間は、同期 1 件の分と同期の最初の読み込みの 1 件を残す。4 段は canFetch で止まるが、名前を変えたプラグインの
+    // 301 の転送は見積もりを超えて予算の超過になることがある。4 段の失敗で同期が止まると、消えたリポジトリや新しいリリースを
+    // 検出できない状態が続くため、4 段は同期と別の try に置く。予算の超過は記録して同期へ進み、それ以外の例外は同期の後に投げ直す。
+    budget.reserve(FINAL_RESERVE + SYNC_COST, FINAL_QUERIES + 1 + SYNC_QUERIES);
+    let deferred: { error: unknown } | undefined;
+    try {
+      await recordListings(env, budget);
+      await runDownloads(env, budget, report);
+      report.translated = await runTranslations(env, budget);
+      report.previews = await runPreviews(env, budget);
+    } catch (error) {
+      if (error instanceof BudgetExceededError) {
+        report.stoppedBy = `budget_${error.kind}`;
+      } else {
+        // 同期が予算の超過で終わると投げ直しに届かないため、ここでログに残す。
+        console.error(`pre-sync stage failed: ${failureKind(error)}`);
+        deferred = { error };
+      }
+    }
     budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
-    await recordListings(env, budget);
-    // レート制限では記録を止める。GitHub 全体の障害で同期が止まった起動でも記録を行う。失敗したプラグインは記録せずに次へ進む
-    // だけのため、恒常的に失敗するリポジトリが同期の順で並んで同期が止まったときに、記録と README の照合が止まり続けないようにする。
-    if (report.stoppedBy !== 'github_rate_limited') await runDownloads(env, budget, report);
-    report.translated = await runTranslations(env, budget);
-    report.previews = await runPreviews(env, budget);
+    await runSync(env, budget, report);
+    if (deferred) throw deferred.error;
   } catch (error) {
     if (!(error instanceof BudgetExceededError)) throw error;
     report.stoppedBy = `budget_${error.kind}`;

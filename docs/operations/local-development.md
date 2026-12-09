@@ -84,7 +84,7 @@ curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"
 | `translated` | 説明文を翻訳した件数 |
 | `previews` | 説明の画像から詳細ページ向けの軽い画像を作った件数 |
 | `subrequests`・`d1Queries` | 使った外部呼び出しと D1 のクエリの件数 |
-| `stoppedBy` | 処理を途中で止めた理由。GitHub の異常は `github_` で、予算の不足は `budget_` で始まる |
+| `stoppedBy` | 処理を途中で止めた理由。GitHub の異常は `github_` で、予算の不足は `budget_` で始まる。同期の直前の 4 段が止まっても同期は続くため、複数の段が止まった起動では、最後に記録した段の理由が残る |
 | `verifyDispatch`・`macosVerifyDispatch` | `verify.yaml` と `macos-verify.yaml` の起動の結果。ローカルでは `skipped_no_token` になる |
 | `adminNotify` | 管理者の確認待ちと登録の通知の結果。値の意味は [管理コマンドと掲載停止](suspend.md) に記載する。`.dev.vars` に `DISCORD_WEBHOOK_URL` が無いと `skipped_no_url` になる |
 
