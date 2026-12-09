@@ -16,4 +16,20 @@ export function gif(width: number, height: number): Uint8Array {
   return bytes;
 }
 
+// VP8X のチャンクの WebP。幅と高さは 1 を引いた値を 3 バイトで持つ。
+export function webp(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(30);
+  const text = new TextEncoder();
+  bytes.set(text.encode('RIFF'), 0);
+  new DataView(bytes.buffer).setUint32(4, 22, true);
+  bytes.set(text.encode('WEBPVP8X'), 8);
+  new DataView(bytes.buffer).setUint32(16, 10, true);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(24, (width - 1) & 0xffff, true);
+  view.setUint8(26, ((width - 1) >> 16) & 0xff);
+  view.setUint16(27, (height - 1) & 0xffff, true);
+  view.setUint8(29, ((height - 1) >> 16) & 0xff);
+  return bytes;
+}
+
 export const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');

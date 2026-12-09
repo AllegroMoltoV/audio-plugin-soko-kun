@@ -139,6 +139,10 @@ export const DISPATCH_RESERVE = 2;
 // 定期処理の最後の処理 (2 つの検証のワークフローの起動と、管理者の確認待ちの通知) に取り分ける外部呼び出しと D1 のクエリ。
 export const FINAL_RESERVE = DISPATCH_RESERVE + NOTIFY_RESERVE;
 export const FINAL_QUERIES = DISPATCH_RESERVE + NOTIFY_QUERIES;
+// 同期の後の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、ダウンロード数の記録 2
+// (読み込み、batch)、翻訳 2 (読み込み、batch)、プレビュー 2 (読み込み、batch)。段を足すときや、段の D1 の件数を変えるときは
+// この値と、test/domain/cron.test.ts の「後の 4 段が D1 を最も多く使う流れ」のテストを直す。
+export const POST_SYNC_QUERIES = 3 + 2 + 2 + 2;
 
 async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: SyncRow): Promise<void> {
   const timestamp = now();
@@ -610,7 +614,9 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     // 新しい版の検査は掲載に直接つながるため、量がプラグインの数に比例する同期より先に行う (ADR 0007)。
     // 検査の間は同期 1 件の分を後段に残し、検査が予算を使い切っても同期が進むようにする。検査で失敗しても後段は止めない。
     // 本当のレート制限なら同期が自分の最初の呼び出しで検知して止まり、GitHub 全体の障害なら続けて失敗した時点で止まる。
-    budget.reserve(FINAL_RESERVE + SYNC_COST, FINAL_QUERIES + SYNC_QUERIES);
+    // D1 は、同期の最初の読み込み 1 件と、同期の後の段の取り分けも残す。残さないと、検査が D1 を使い切ったときに
+    // 同期の最初の読み込みが予算切れになり、同期の後の段がすべて飛ぶ。
+    budget.reserve(FINAL_RESERVE + SYNC_COST, FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES);
     try {
       report.releasesChecked = await runReleaseChecks(env, budget);
     } catch (error) {
@@ -618,8 +624,12 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
       else if (error instanceof GitHubError) report.releaseChecksSkipped = `github_${error.kind}`;
       else throw error;
     }
-    budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
+    // 同期の量はプラグインの数に比例するため、同期の間は後段の D1 の分も取り分け、プラグインが増えても後段が D1 の予算を毎回得るようにする。
+    // 同期は 1 件ごとに SYNC_QUERIES の残りを確かめてから入るため、取り分けに食い込まない。外部呼び出しは取り分けない。
+    // 検査の間の取り分けと合わせると、照会が多い起動で新しい版の検査が始まらなくなるため。
+    budget.reserve(FINAL_RESERVE, FINAL_QUERIES + POST_SYNC_QUERIES);
     await runSync(env, budget, report);
+    budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
     await recordListings(env, budget);
     // レート制限では記録を止める。GitHub 全体の障害で同期が止まった起動でも記録を行う。失敗したプラグインは記録せずに次へ進む
     // だけのため、恒常的に失敗するリポジトリが同期の順で並んで同期が止まったときに、記録と README の照合が止まり続けないようにする。
