@@ -14,6 +14,12 @@ it('未定義の外部 fetch は失敗する', async () => {
   await expect(fetch('https://example.com/unhandled')).rejects.toThrow();
 });
 
+// msw は、パスの末尾が静的な資産の拡張子の要求を、未定義でも外へ通すことがある。GitHub の contents API の
+// .audio-soko-kun/config.json のような要求が実ネットワークへ出ないことを確かめる。
+it.each(['json', 'md', 'zip'])('パスの末尾が .%s の未定義の外部 fetch も失敗する', async (extension) => {
+  await expect(fetch(`https://example.com/unhandled.${extension}`)).rejects.toThrow();
+});
+
 it('D1 のマイグレーションが適用される', async () => {
   const row = await env.DB.prepare(
     "SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'plugins'",
