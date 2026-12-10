@@ -1,4 +1,4 @@
-// 掲載状態の算出 (docs/design/testing.md の S01〜S29)。条件を満たさない版と配布物を案内しない境界だけを確かめる。
+// 掲載状態の算出 (docs/design/testing.md の S01〜S40)。条件を満たさない版と配布物を案内しない境界だけを確かめる。
 import { describe, expect, it } from 'vitest';
 import {
   type AssetForStatus,
@@ -14,7 +14,7 @@ import {
   type ScanResult,
 } from '../../src/domain/status';
 
-const active = { adminSuspended: false, removed: false };
+const active = { adminSuspended: false, removed: false, maliciousRecorded: false };
 // 新しい版の条件をすべて満たした検査の行。
 const passing: ReleaseChecks = {
   immutable: true,
@@ -335,12 +335,17 @@ describe('掲載状態の算出: 掲載対象バージョンとプラグイン�
   });
 
   it('S23: 管理停止のプラグインは、すべての条件を満たしても停止', () => {
-    const result = computeStatus({ adminSuspended: true, removed: false }, [release([windows])], lookupFrom());
+    const result = computeStatus({ ...active, adminSuspended: true }, [release([windows])], lookupFrom());
     expect(result).toMatchObject({ status: 'suspended', reason: 'admin' });
   });
 
   it('S24: 古いリリースの配布物だけが malicious でも、掲載対象の版が条件を満たしていても停止', () => {
     const result = computeStatus(active, [older, release([windows])], lookupFrom({ 'sha256:old.zip': 'malicious' }));
+    expect(result).toMatchObject({ status: 'suspended', reason: 'malicious' });
+  });
+
+  it('S40: マルウェアを検出した版の記録があれば、その配布物がリリースから外されても停止のまま', () => {
+    const result = computeStatus({ ...active, maliciousRecorded: true }, [older, release([windows])], lookupFrom());
     expect(result).toMatchObject({ status: 'suspended', reason: 'malicious' });
   });
 });
