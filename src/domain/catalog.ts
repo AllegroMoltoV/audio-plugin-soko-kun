@@ -427,6 +427,9 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
     suspended_at: string;
   }>;
   const suspendedReleases = new Set(suspensionRows.map((row) => row.github_release_id));
+  const maliciousPlugins = new Set(
+    suspensionRows.filter((row) => row.reason === 'malicious').map((row) => row.plugin_id),
+  );
   const periodsByRelease = new Map<
     number,
     Array<{ digest: string; asset_name: string; started_at: string; ended_at: string | null }>
@@ -501,7 +504,11 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
       return scan && { result: scan.result, attempts: scan.attempts };
     };
     const status = computeStatus(
-      { adminSuspended: plugin.admin_suspended === 1, removed: plugin.removed === 1 },
+      {
+        adminSuspended: plugin.admin_suspended === 1,
+        removed: plugin.removed === 1,
+        maliciousRecorded: maliciousPlugins.has(plugin.id),
+      },
       forStatus,
       lookup,
     );

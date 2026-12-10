@@ -69,6 +69,9 @@ export interface ReleaseForStatus {
 export interface PluginForStatus {
   adminSuspended: boolean;
   removed: boolean;
+  // マルウェアを検出した版の記録 (release_suspensions の reason malicious) がある。記録は削除しないため、
+  // 配布物がリリースから外されても停止を保つ (派生元の ADR 0004)。
+  maliciousRecorded: boolean;
 }
 
 export interface ScanState {
@@ -331,9 +334,11 @@ export function computeStatus(plugin: PluginForStatus, releases: ReleaseForStatu
   if (plugin.removed) return { status: 'removed', reason: 'removed', pendingReleaseIds: [] };
 
   // インストーラーと案内しない配布物を含め、どのリリースのどの配布物でもマルウェアを検出したら止める。
-  const hasMalicious = releases.some((release) =>
-    release.assets.some((asset) => lookup(asset.digest, 'malwarebazaar')?.result === 'malicious'),
-  );
+  const hasMalicious =
+    plugin.maliciousRecorded ||
+    releases.some((release) =>
+      release.assets.some((asset) => lookup(asset.digest, 'malwarebazaar')?.result === 'malicious'),
+    );
   if (hasMalicious) return { status: 'suspended', reason: 'malicious', pendingReleaseIds: [] };
 
   const newestFirst = [...releases].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));

@@ -66,7 +66,7 @@ if (command === 'suspend') {
   if (!reason || !REASON.test(reason)) fail('a reason (1-200 characters, no control characters) is required');
   sql = `UPDATE plugins SET admin_suspended = 1, suspended_reason = ${quote(reason)}, updated_at = ${quote(now)} WHERE id = ${PID}; SELECT id, admin_suspended, suspended_reason FROM plugins WHERE id = ${PID};`;
 } else if (command === 'resume') {
-  // 再開は管理者の停止を解くだけで、掲載の可否は検査結果から改めて算出される。
+  // 再開は管理者の停止を解くだけで、掲載の可否は検査結果とマルウェアを検出した版の記録から改めて算出される。
   sql = `UPDATE plugins SET admin_suspended = 0, suspended_reason = NULL, updated_at = ${quote(now)} WHERE id = ${PID}; SELECT id, admin_suspended FROM plugins WHERE id = ${PID};`;
 } else if (command === 'set-category') {
   // 自動の推定が誤っていたカテゴリを、管理者が直す。カテゴリは版ごとに持つため、全版に書く。

@@ -191,6 +191,7 @@ VST 3 の絞り込みも、同じ形で確かめます。
 | S37 | 掲載していた版を管理者が停止し、新しい版が宣言で `name` を変える。対照として、一度も掲載していない場合も確かめる | 掲載していた版の値を表示する。一度も掲載していなければ判定が `ok` か `missing` の版のうちいちばん新しい版の値を使う |
 | S38 | MalwareBazaar の結果が `error` で `attempts` が上限 (5) に達した配布物がある。管理者の承認がある場合も確かめる | `scan_retries_exhausted` (待つ相手は `admin`) を付け、`scan_pending` を付けない。承認があっても掲載しない。管理者の通知に `scan_retries_exhausted` が載る |
 | S39 | S38 の対照として、`attempts` が上限未満の `error`。上限に達した配布物と `pending` の配布物がある版 | 上限未満は `scan_pending` のまま。後者は `scan_pending` と `scan_retries_exhausted` の両方を挙げる。上限の手前の `error` は通知しない |
+| S40 | マルウェアを検出した版の記録 (`release_suspensions` の理由 `malicious`) があり、その配布物がリリースから外れている | 配布物の検査結果によらず、プラグインを停止にする。C20 の単体の確認 |
 
 S13 と S26 の期待は、[審査の基準](review-criteria.md) の `attestation` と、[データモデル](data-model.md) の検査済みのリリースの条件「すべての配布物の `attestation_checks` の結果が `passed` である」によります。
 
@@ -274,7 +275,7 @@ I06 は、`os` の値の取り違えで macOS の判定を省かれる経路を�
 | C03 | GitHub でリポジトリが 404 または非公開 | 掲載終了 |
 | C04 | 既存の配布物と同じ `digest` の配布物が、別の配布物の ID で現れる | MalwareBazaar の結果・`attestation_checks`・`content_checks` を `pending` に戻す。過去の結果を流用しない |
 | C05 | 同期で所有者の変更を検出する | `owner_changed_at` に日時を記録し、旧い名前を大文字と小文字を保って `plugin_aliases` に残す |
-| C06 | 確認待ちの新しい版がある間に、description が変わる | 概要を description に追従させない |
+| C06 | 確認待ちの新しい版がある間に、description が変わる | 概要を description に追従させない。止めた版がある間の固定は C21 で確かめる |
 | C07 | 掲載中の版の配布物が `malicious` になり、そのあとプラグインの行を削除する | 版を `release_suspensions` に記録し、掲載の期間を閉じる。削除のあとも両方の記録が残る |
 | C08 | 掲載対象の版の配布物で、`not_found` の照会から 7 日を過ぎた | 照会の対象に選ぶ |
 | C09 | タグ名が規則に合わないリリース、`digest` の無い配布物 | 保存しない |
@@ -288,6 +289,8 @@ I06 は、`os` の値の取り違えで macOS の判定を省かれる経路を�
 | C17 | 掲載中の配布物を 7 日ごとに照会し直す。旧い数え方で `attempts` が 7 に積み上がった `not_found` を照会し直す。その後 `error` になり、次の起動で照会する | 照会し直しの `not_found` で `attempts` を 0 に戻す。`error` は 1 になり、次の起動で選ばれて照会される。対照として、`attempts` が上限に達した `error` は選ばれず、上限未満は選ばれる |
 | C18 | 照会が fetch の例外、JSON でない 200 の応答になる。対照として、429 と、照会の途中の予算の超過 | その配布物を `error`・`attempts` 1 で記録し、`detail` は 200 文字までの例外の名前とメッセージ。同じ起動のほかの配布物の照会と、新しい版の検査・同期が続く。429 は試行に数えずに止め、予算の超過は投げ直して `stoppedBy` に記録する |
 | C19 | `scripts/admin.mjs` の `MAX_CHECK_ATTEMPTS`・`MAX_REVIEW_ATTEMPTS`・`MAX_SCAN_ATTEMPTS` | `src/domain/status.ts` の値と一致する (`test/admin-script.test.ts`)。`retry-scans` と `retry-all-scans` の SQL は手元の D1 (`--local`) で確かめ、`error` で上限に達した行だけが `pending` に戻り、ほかのプラグインの同じタグの版は戻らないこと、`pending` の `scans_exhausted` に掲載中の版と管理者が承認した版も出ることを確認した |
+| C20 | 変更できるリリースの配布物でマルウェアを検出し、同期と掲載の記録を通した後に、配布物を別の配布物に差し替えて概要に誘導の文言を書く。管理者が検出の前に版を止めていた場合も確かめる | プラグインは停止のまま。`release_suspensions` の理由は `malicious` になる。S40 の単体の確認と対になる |
+| C21 | 管理者が掲載の前の新しい版を止める。管理者が掲載中の版を止めて前の版の掲載に戻る。その後の同期で description に誘導の文言が書かれる | 概要を description に追従させず、前の版を掲載し続ける。止めた版より新しい止めていない版が掲載されたときの追従の再開は D32 で確かめる |
 
 ### 外部データの無害化
 
@@ -406,6 +409,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | D29 | 旧いドメインへの `/internal/checks/` と `/internal/macos-checks/` の要求 | 転送せずに処理する。検証のワークフローは転送を追わないため |
 | D30 | Worker を先に通す静的アセット | `/og.png`・`/logo.png`・`/images/` の下の 2 つの画像を、`public/_headers` の `Cache-Control` と `X-Content-Type-Options` を付けて返す。Worker 側の一覧が、`wrangler.jsonc` の `assets.run_worker_first` と同じ範囲である |
 | D31 | 旧い URL の `/mcp` から転送された印のある MCP の要求 | instructions、`search_plugins` と `get_plugin` の説明、`search_plugins` の応答に、`ORIGIN` の `/mcp` を含む案内を足す。印の無い要求には足さない。足さないことも、肯定側と同じ `moved to` の語で確かめる。印があっても、作者のツールの認証の振り分けは変わらない。案内の文言の全体は確かめない |
+| D32 | C21 の対照として、止めた版より新しい止めていない版が掲載される | 新しい版が来た同期では概要を追従させない。その版の掲載の後の同期から、概要を description に追従させる |
 
 次のテストは、シナリオの表に載せません。
 
@@ -475,6 +479,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | `domain/submit.test.ts` の利用者のトークンと OAuth App の認証の使い分け、digest の無い配布物の拒否、書き込みの batch、リリースの前の確認のモード | D12・D11・R06 | なし |
 | `domain/author.test.ts` の `versionState` と `resumeOf` | D10・R07 | macOS の判定の待ちを足す |
 | `domain/cron.test.ts` の管理停止の維持、掲載終了、障害時の不変、新しい配布物の照会し直し、予算、所有者の変更、概要の追従の停止、掲載の期間と止めた版の記録 | C01 から C07・C12 | C04 を `attestation_checks` と `content_checks` に広げる |
+| `domain/cron.test.ts` の「マルウェアを検出した版の停止」と「止めた版がある間の概要の固定」 | C20・C21・D32 | `buildspec.json` を読まない本サービスの同期に合わせ、`buildspecNotFound()` を使わない。フィクスチャの配布物の名前と、`markListable` が全リリースを不変にする点に合わせる。`runSync` はテストのために export する |
 | `domain/cron.test.ts` の新しい版の検査と同期の優先、通信の検出の待ち、版のコミットの位置、リリースノートの照合、名前の変更での URL の更新 | C16・A18・A19・S33・N07 | 取り分けを本サービスの値に替える。検出の結果が届いた版のレビュー、比較を取得できないときの `error`、同期でのリリースノートの照合を足す |
 | `domain/cron.test.ts` の runCron の同期より前の 4 段の取り分け | C16 | 取り分けの記録の確認は、プラグインを投入せず、空の D1 での 1 回の起動で取り分けの記録だけを確かめる形にする。照会が上限まである起動の確認は、`config_state` ではなく `config_fetched_at` で確かめる。本サービスでは、アーカイブの中身の検査の完了を待つため、宣言ファイルを取得しても `config_state` が `pending` のまま残る。`releases` の表に `obs_build_version` は無いため使わない。外部呼び出しの取り分けの記録と、30 件の起動で 4 段が上限まで進むこと・4 段の予算の超過と予算以外の例外でも同期が進むことのテストを足す |
 | `domain/cron.test.ts` の 403 での継続、掲載終了の解除、画像の取得、ダウンロード数、同じ所有者のままの名前の変更、概要の更新、無料枠の待ち、ワークフローの起動 | D01 から D08 | `macos-verify.yaml` の起動を足す |
