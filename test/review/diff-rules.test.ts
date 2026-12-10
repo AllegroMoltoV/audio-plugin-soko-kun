@@ -79,6 +79,7 @@ describe('checkDiff', () => {
         'diff --git a/README.md b/README.md',
         '+See https://github.com/Owner/Plugin/releases',
         '+Listed on https://audio-soko-kun.allegromoltov.jp/plugins/owner/plugin',
+        '+Listed on https://audio-soko-kun.a11v.dev/plugins/owner/plugin',
         '+VST 3: https://steinbergmedia.github.io/vst3_dev_portal/ CLAP: https://cleveraudio.org/',
         '+LV2: https://lv2plug.in/ns/ AU: https://developer.apple.com/documentation/audiotoolbox',
         '-Old link https://example.com/old',

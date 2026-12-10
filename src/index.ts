@@ -3,16 +3,32 @@ import { handleMacosChecks } from './checks/macos-route';
 import { handleChecks } from './checks/route';
 import { runCron } from './domain/cron';
 import type { Env } from './env';
+import { legacyRedirect } from './legacy';
 import { handleMcp } from './mcp/route';
 import { isRateLimited, tooManyRequests } from './ratelimit';
 import { handleWeb } from './web/app';
 
 const OAUTH_PATHS = ['/authorize', '/callback', '/oauth/token', '/oauth/register'];
+// wrangler.jsonc の assets.run_worker_first と同じ一覧 (test/legacy.test.ts で一致を確かめる)。
+// 旧いドメインで転送できるよう、Worker を先に通す静的アセット。末尾が * のものは前方一致で、それ以外は完全一致。
+export const WORKER_FIRST_ASSETS = ['/og.png', '/logo.png', '/images/*'];
+
+export function isWorkerFirstAsset(path: string): boolean {
+  return WORKER_FIRST_ASSETS.some((pattern) =>
+    pattern.endsWith('*') ? path.startsWith(pattern.slice(0, -1)) : path === pattern,
+  );
+}
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // 旧いドメインの転送は、レート制限の D1 への書き込みより前に返す。旧い URL のクロールで書き込みを増やさないため。
+    const redirect = legacyRedirect(request, env);
+    if (redirect) return redirect;
+
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (isWorkerFirstAsset(path)) return env.ASSETS.fetch(request);
 
     if (OAUTH_PATHS.includes(path)) {
       // OAuth の経路は KV へ書き込むため、書き込みの費用と乱用を抑えるよう厳しく制限する。

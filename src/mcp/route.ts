@@ -2,6 +2,7 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { type AuthProps, protectedResource } from '../auth';
 import type { Env } from '../env';
+import { MOVED_FROM_PARAM } from '../legacy';
 import { buildMcpServer } from './server';
 
 const AUTH_REQUIRED_TOOLS = new Set(['submit_plugin', 'list_my_plugins']);
@@ -48,16 +49,22 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
       { status: 400 },
     );
   }
+  // 旧い URL の /mcp から転送されてきた要求には、接続先の移行の案内を足す (src/legacy.ts)。
+  const options = { movedFrom: new URL(request.url).searchParams.has(MOVED_FROM_PARAM) };
   if (kind === 'public') {
-    return createMcpHandler(() => buildMcpServer(env)).fetch(request);
+    return createMcpHandler(() => buildMcpServer(env, undefined, options)).fetch(request);
   }
   return protectedResource(env, async (authedRequest: Request, props: AuthProps) =>
     createMcpHandler(() =>
-      buildMcpServer(env, {
-        githubUserId: props.githubUserId,
-        githubLogin: props.githubLogin,
-        githubToken: props.githubToken,
-      }),
+      buildMcpServer(
+        env,
+        {
+          githubUserId: props.githubUserId,
+          githubLogin: props.githubLogin,
+          githubToken: props.githubToken,
+        },
+        options,
+      ),
     ).fetch(authedRequest),
   ).fetch(request, env, ctx);
 }

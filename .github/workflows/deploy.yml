@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # environment production には、依頼者の承認を必須にする保護ルールを設定する。
-    # CLOUDFLARE_API_TOKEN は Workers Scripts と D1 の編集に限った権限で作り、この environment の secret に置く。
+    # CLOUDFLARE_API_TOKEN は Workers Scripts と D1 の編集、独自ドメインのゾーンの Workers Routes の編集に限った権限で作り、
+    # この environment の secret に置く (docs/operations/ci-cd.md)。
     environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
