@@ -31,7 +31,7 @@ export interface PageMeta {
 }
 
 // 姉妹サービスの配信プラグイン倉庫くん。言語の選び方 (?lang と同じ 7 言語) が同じため、表示中の言語を引き継ぐ。
-const SISTER_ORIGIN = 'https://soko-kun.allegromoltov.jp';
+const SISTER_ORIGIN = 'https://soko-kun.a11v.dev';
 
 export function withLang(path: string, lang: Lang): string {
   const url = new URL(path, 'http://x');
