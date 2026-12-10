@@ -1,6 +1,7 @@
-// 管理者の確認待ちと、運営者以外の作者のプラグインの登録を、管理者だけが見られる Discord の非公開チャンネルへ知らせる。
-// 確認待ちの理由ごとに 1 回だけ送り、送ったキーを admin_notifications に記録する。理由が解けたら記録を消し、
-// 同じ理由で確認待ちに戻ったときに知らせ直す。公開の Issue には第三者のプラグインが止まっていることが出るため使わない。
+// 管理者の確認待ち、運営者以外の作者のプラグインの登録、定期処理の異常を、管理者だけが見られる Discord の非公開チャンネルへ
+// 知らせる。確認待ちの理由ごとに 1 回だけ送り、送ったキーを admin_notifications に記録する。理由が解けたら記録を消し、
+// 同じ理由で確認待ちに戻ったときに知らせ直す。定期処理の異常は、続く間は 24 時間ごとに知らせ直す。
+// 公開の Issue には第三者のプラグインが止まっていることが出るため使わない。
 import { type Budget, budgetedFetch } from '../budget';
 import type { Env } from '../env';
 import { type AdminWait, loadAdminWaits } from './catalog';
@@ -14,6 +15,14 @@ export const NOTIFY_QUERIES = 4;
 export const OPERATOR_GITHUB_ID = 77569633;
 // 運営者以外の作者の登録を知らせた記録のキーの接頭辞。確認待ちと違い解けることが無いため、記録を消さない。
 const AUTHOR_KEY_PREFIX = 'a:';
+// 定期処理の異常を知らせた記録のキーの接頭辞。記録は消さず、知らせ直すたびに通知の日時を更新する。
+export const HEALTH_KEY_PREFIX = 'h:';
+// 同じ異常を知らせ直すまでの時間。異常が続く間は、この間隔で知らせ直す。正常な起動を挟んだかどうかでは決めない。
+// 正常な起動で記録を消す形では、通知の直後に正常な起動を挟んだあとで始まって続く異常を、知らせられなくなるため。
+const HEALTH_RENOTIFY_MS = 24 * 60 * 60 * 1000;
+
+// 1 回の起動で見つかった定期処理の異常。
+export type CronHealth = Array<{ key: string; subject: string; detail: string }>;
 
 export type ThirdPartyPlugin = { key: string; plugin: string; url: string };
 
@@ -32,8 +41,15 @@ const escapeMarkdown = (text: string) => text.replace(/[\\`*_~|>[\]()#-]/g, '\\$
 const entry = (subject: string, detail: string, url: string) =>
   `\n- ${escapeMarkdown(subject)}${detail ? `: ${detail}` : ''}${url ? ` <${url}>` : ''}`;
 
-export function message(waits: AdminWait[], authors: ThirdPartyPlugin[]): string {
+export function message(waits: AdminWait[], authors: ThirdPartyPlugin[], health: CronHealth = []): string {
   const sections: { header: string; lines: string[] }[] = [];
+  if (health.length > 0) {
+    sections.push({
+      header:
+        '音のプラグイン倉庫くん: 定期処理の異常を検知しました。Workers のログの定期処理の report を確かめてください。',
+      lines: health.map((issue) => entry(issue.subject, issue.detail, '')),
+    });
+  }
   if (waits.length > 0) {
     sections.push({
       header: `音のプラグイン倉庫くん: 管理者の確認待ちが ${waits.length} 件増えました。\`npm run admin -- pending --remote\` で確かめてください。`,
@@ -64,7 +80,7 @@ export function message(waits: AdminWait[], authors: ThirdPartyPlugin[]): string
   return content;
 }
 
-export async function notifyAdmin(env: Env, budget: Budget): Promise<AdminNotify> {
+export async function notifyAdmin(env: Env, budget: Budget, health: CronHealth = []): Promise<AdminNotify> {
   const webhook = env.DISCORD_WEBHOOK_URL;
   if (!webhook?.startsWith(WEBHOOK_PREFIX)) return 'skipped_no_url';
   if (!budget.canQuery(NOTIFY_QUERIES) || !budget.canFetch(NOTIFY_RESERVE)) return 'skipped_budget';
@@ -83,16 +99,25 @@ export async function notifyAdmin(env: Env, budget: Budget): Promise<AdminNotify
       url: `https://github.com/${row.owner}/${row.repo}`,
     }));
     budget.takeD1Query();
-    const { results } = await env.DB.prepare('SELECT key FROM admin_notifications').all<{ key: string }>();
-    const notified = new Set(results.map((row) => row.key));
+    const { results } = await env.DB.prepare('SELECT key, notified_at FROM admin_notifications').all<{
+      key: string;
+      notified_at: string;
+    }>();
+    const notified = new Map(results.map((row) => [row.key, row.notified_at]));
     const current = new Set(waits.map((wait) => wait.key));
     const fresh = waits.filter((wait) => !notified.has(wait.key));
     const freshAuthors = authors.filter((author) => !notified.has(author.key));
-    const statements = [...notified]
-      .filter((key) => !key.startsWith(AUTHOR_KEY_PREFIX) && !current.has(key))
+    const renotifyBefore = Date.now() - HEALTH_RENOTIFY_MS;
+    const freshHealth = health.filter((issue) => {
+      const notifiedAt = notified.get(issue.key);
+      // 読めない日時の記録は、知らせられなくなる側に倒さないよう、古いものとして扱う。
+      return notifiedAt === undefined || !(Date.parse(notifiedAt) > renotifyBefore);
+    });
+    const statements = [...notified.keys()]
+      .filter((key) => !key.startsWith(AUTHOR_KEY_PREFIX) && !key.startsWith(HEALTH_KEY_PREFIX) && !current.has(key))
       .map((key) => env.DB.prepare('DELETE FROM admin_notifications WHERE key = ?').bind(key));
     let result: AdminNotify = 'skipped_none';
-    if (fresh.length > 0 || freshAuthors.length > 0) {
+    if (fresh.length > 0 || freshAuthors.length > 0 || freshHealth.length > 0) {
       const url = new URL(webhook);
       // wait を付けないと、保存されなかったメッセージでも成功の応答が返る。
       url.searchParams.set('wait', 'true');
@@ -100,19 +125,22 @@ export async function notifyAdmin(env: Env, budget: Budget): Promise<AdminNotify
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // タグやリポジトリの名前に書かれた @everyone などで通知が飛ばないようにする。
-        body: JSON.stringify({ content: message(fresh, freshAuthors), allowed_mentions: { parse: [] } }),
+        body: JSON.stringify({
+          content: message(fresh, freshAuthors, freshHealth),
+          allowed_mentions: { parse: [] },
+        }),
       });
       await response.body?.cancel();
       if (response.ok) {
         result = 'sent';
         const timestamp = new Date().toISOString();
         // 本文に収まらず件数だけを書いた分も記録する。詳細は pending で確かめる。
-        for (const { key } of [...fresh, ...freshAuthors]) {
+        for (const { key } of [...fresh, ...freshAuthors, ...freshHealth]) {
           statements.push(
-            env.DB.prepare('INSERT OR IGNORE INTO admin_notifications (key, notified_at) VALUES (?, ?)').bind(
-              key,
-              timestamp,
-            ),
+            // 異常を知らせ直したときは、通知の日時を更新する。確認待ちと作者の登録は、記録の無いものだけを送る。
+            env.DB.prepare(
+              'INSERT INTO admin_notifications (key, notified_at) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET notified_at = excluded.notified_at',
+            ).bind(key, timestamp),
           );
         }
       } else {

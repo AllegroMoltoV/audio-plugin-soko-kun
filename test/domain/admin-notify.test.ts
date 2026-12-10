@@ -4,7 +4,7 @@ import { env } from 'cloudflare:test';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
-import { message, notifyAdmin, OPERATOR_GITHUB_ID } from '../../src/domain/admin-notify';
+import { type CronHealth, message, notifyAdmin, OPERATOR_GITHUB_ID } from '../../src/domain/admin-notify';
 import { MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
 import { submitPlugin } from '../../src/domain/submit';
 import { markListable } from '../fixtures/checks';
@@ -150,6 +150,63 @@ describe('運営者以外の作者の登録の通知', () => {
     const requests = discord();
     expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');
     expect(requests).toHaveLength(0);
+  });
+});
+
+// 定期処理の異常。危険側は、異常がログに残るだけで気づけないことと、同じ異常が起動のたびに届くこと。
+describe('定期処理の異常の通知', () => {
+  const budgetIssue: CronHealth = [
+    { key: 'h:budget', subject: '定期処理が予算切れで途中で止まりました', detail: 'budget_d1' },
+  ];
+  const backdate = (hours: number) =>
+    env.DB.prepare("UPDATE admin_notifications SET notified_at = ? WHERE key = 'h:budget'")
+      .bind(new Date(Date.now() - hours * 60 * 60 * 1000).toISOString())
+      .run();
+
+  it('異常を 24 時間に 1 回だけ送り、確認待ちの記録を消す規則では消さない', async () => {
+    const requests = discord();
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests[0]?.body.content).toContain('定期処理の異常を検知しました');
+    expect(requests[0]?.body.content).toContain('定期処理が予算切れで途中で止まりました: budget_d1');
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    // 確認待ちも異常も無い起動では、記録を残す。
+    expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');
+    expect(await keys()).toEqual(['h:budget']);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('異常が続く間は、前の通知から 24 時間たつごとに送り直す', async () => {
+    const requests = discord();
+    await notifyAdmin(withWebhook, new Budget(), budgetIssue);
+    await backdate(23);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    await backdate(25);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    // 送り直したときは通知の日時を更新し、その後の 24 時間は送らない。
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    expect(requests).toHaveLength(2);
+  });
+
+  it('通知の直後に正常な起動を挟み、そのあと始まった異常が続いても、前の通知から 24 時間たてば送る', async () => {
+    const requests = discord();
+    await notifyAdmin(withWebhook, new Budget(), budgetIssue);
+    await backdate(1);
+    expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');
+    await backdate(5);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    await backdate(48);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests).toHaveLength(2);
+  });
+
+  it('送信に失敗したら記録せず、次の起動で送り直す', async () => {
+    discord(500);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('failed_500');
+    expect(await keys()).toEqual([]);
+    network.resetHandlers();
+    const requests = discord();
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests).toHaveLength(1);
   });
 });
 

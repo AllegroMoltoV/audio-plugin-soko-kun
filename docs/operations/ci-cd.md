@@ -136,7 +136,7 @@ Worker の秘密情報は、`wrangler secret put` で本番の Worker に設定�
 | `MALWAREBAZAAR_AUTH_KEY` | 任意 | MalwareBazaar の Auth-Key。無いと照会を行わず、登録したプラグインは検査待ちのまま残る |
 | `GITHUB_DISPATCH_TOKEN` | 任意 | `verify.yaml` と `macos-verify.yaml` を起動するトークン。無いと Worker から起動せず、予備の schedule だけが残る |
 | `CONTACT_EMAIL` | 任意 | 開発者の連絡先。無いと、連絡先を表示するボタンは準備中である旨を表示する |
-| `DISCORD_WEBHOOK_URL` | 任意 | 管理者の確認待ちを知らせる Discord の webhook の URL。無いと通知しない |
+| `DISCORD_WEBHOOK_URL` | 任意 | 管理者の確認待ち・運営者以外の作者の登録・定期処理の異常を知らせる Discord の webhook の URL。無いと通知しない |
 
 ```sh
 npx wrangler secret put GITHUB_CLIENT_ID --env production

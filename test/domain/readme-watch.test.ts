@@ -68,6 +68,7 @@ const readme = (text: string) => () =>
 const report = (): CronReport => ({
   scanned: 0,
   synced: 0,
+  removed: 0,
   failed: 0,
   translated: 0,
   previews: 0,
