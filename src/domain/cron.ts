@@ -9,7 +9,14 @@ import { checkImage, expectedType, IMAGE_LIMITS, type ImageKind } from '../image
 import { runPreviews } from '../previews';
 import { ScannerRateLimitedError, type ScanOutcome, scanWithMalwareBazaar } from '../scanners';
 import { runTranslations } from '../translate';
-import { type AdminNotify, NOTIFY_QUERIES, NOTIFY_RESERVE, notifyAdmin } from './admin-notify';
+import {
+  type AdminNotify,
+  type CronHealth,
+  HEALTH_KEY_PREFIX,
+  NOTIFY_QUERIES,
+  NOTIFY_RESERVE,
+  notifyAdmin,
+} from './admin-notify';
 import { loadAllViews } from './catalog';
 import { type AssetKind, assetKind } from './metadata';
 import { type ReadmeFetch, readmeWatchStatement } from './readme-watch';
@@ -24,6 +31,9 @@ const TAG = /^[A-Za-z0-9._-]{1,100}$/;
 export interface CronReport {
   scanned: number;
   synced: number;
+  // リポジトリが消えたか非公開で、掲載終了として記録した同期の数。synced に数えない。不具合でほかの全件の同期が失敗しても、
+  // 消えたリポジトリの同期が成功に見えて、同期の異常を知らせられなくなるため。
+  removed: number;
   failed: number;
   translated: number;
   previews: number;
@@ -144,7 +154,7 @@ export const FINAL_QUERIES = DISPATCH_RESERVE + NOTIFY_QUERIES;
 // この値と、test/domain/cron.test.ts の「4 段が D1 を最も多く使う流れ」のテストを直す。
 export const PRE_SYNC_QUERIES = 3 + 2 + 2 + 2;
 
-async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: SyncRow): Promise<void> {
+async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: SyncRow): Promise<'synced' | 'removed'> {
   const timestamp = now();
   let repo: Awaited<ReturnType<GitHubClient['getRepoById']>>;
   try {
@@ -156,7 +166,7 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
       await env.DB.prepare('UPDATE plugins SET removed = 1, updated_at = ?, last_synced_at = ? WHERE id = ?')
         .bind(timestamp, timestamp, row.id)
         .run();
-      return;
+      return 'removed';
     }
     throw error;
   }
@@ -165,7 +175,7 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
     await env.DB.prepare('UPDATE plugins SET removed = 1, updated_at = ?, last_synced_at = ? WHERE id = ?')
       .bind(timestamp, timestamp, row.id)
       .run();
-    return;
+    return 'removed';
   }
 
   const statements: D1PreparedStatement[] = [];
@@ -223,6 +233,7 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
   );
   budget.takeD1Query();
   await env.DB.batch(statements);
+  return 'synced';
 }
 
 async function releaseStatements(
@@ -400,8 +411,10 @@ export async function runSync(env: Env, budget: Budget, report: CronReport): Pro
   for (const row of results) {
     if (!budget.canFetch(SYNC_COST) || !budget.canQuery(SYNC_QUERIES)) break;
     try {
-      await syncOne(env, budget, github, row);
-      report.synced += 1;
+      const outcome = await syncOne(env, budget, github, row);
+      if (outcome === 'removed') report.removed += 1;
+      else report.synced += 1;
+      // 掲載終了の記録も GitHub の応答を得ているため、GitHub 全体の障害ではない証拠になる。
       consecutiveFailures = 0;
     } catch (error) {
       // レート制限と予算の超過は運営側の資源の不足のため、そのプラグインを更新せずに次回へ回す (派生元の ADR 0019 の原則 2)。
@@ -605,10 +618,34 @@ async function dispatchWorkflow(
   }
 }
 
+const HEALTH_BUDGET = `${HEALTH_KEY_PREFIX}budget`;
+const HEALTH_SYNC = `${HEALTH_KEY_PREFIX}sync`;
+
+// 起動の結果から、管理者に知らせる定期処理の異常を求める。どちらも、ログの report に残るだけでは気づけない。
+// 予算切れの途中停止は、後の段が止まり続けても定期処理そのものは成功で終わる。
+export function cronHealth(report: CronReport): CronHealth {
+  const health: CronHealth = [];
+  if (report.stoppedBy?.startsWith('budget_')) {
+    health.push({ key: HEALTH_BUDGET, subject: '定期処理が予算切れで途中で止まりました', detail: report.stoppedBy });
+  }
+  // 成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動。コードの不具合で全件が失敗しても、定期処理そのものは
+  // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) は異常としない。
+  // 掲載終了として記録した同期 (removed) は成功に数えない。判定にも使わない。
+  if (report.synced === 0 && report.failed >= SYNC_OUTAGE_FAILURES) {
+    health.push({
+      key: HEALTH_SYNC,
+      subject: '同期がすべて失敗しました',
+      detail: `成功 0 件、失敗 ${report.failed} 件`,
+    });
+  }
+  return health;
+}
+
 export async function runCron(env: Env, budget = new Budget()): Promise<CronReport> {
   const report: CronReport = {
     scanned: 0,
     synced: 0,
+    removed: 0,
     failed: 0,
     translated: 0,
     previews: 0,
@@ -679,7 +716,7 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     env.DB.prepare(`SELECT 1 ${PENDING_MACOS_FROM} LIMIT 1`).bind(...PENDING_MACOS_BINDINGS),
   );
   // 通知は起動の後に置き、通知の失敗で起動が止まらないようにする。notifyAdmin は例外を投げない。
-  report.adminNotify = await notifyAdmin(env, budget);
+  report.adminNotify = await notifyAdmin(env, budget, cronHealth(report));
   report.subrequests = budget.subrequests;
   report.d1Queries = budget.d1Queries;
   return report;

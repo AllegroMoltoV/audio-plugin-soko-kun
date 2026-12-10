@@ -6,6 +6,7 @@ import { Budget } from '../../src/budget';
 import { loadAllViews } from '../../src/domain/catalog';
 import {
   type CronReport,
+  cronHealth,
   DISPATCH_RESERVE,
   DOWNLOADS_PER_RUN,
   FINAL_QUERIES,
@@ -525,6 +526,7 @@ describe('runCron の同期より前の 4 段の取り分け', () => {
     const report: CronReport = {
       scanned: 0,
       synced: 0,
+      removed: 0,
       failed: 0,
       translated: 0,
       previews: 0,
@@ -1209,6 +1211,84 @@ describe('止めた版がある間の概要の固定', () => {
   });
 });
 
+describe('定期処理の異常の判定', () => {
+  const base: CronReport = {
+    scanned: 0,
+    synced: 5,
+    removed: 0,
+    failed: 0,
+    translated: 0,
+    previews: 0,
+    downloadsRecorded: 0,
+    downloadsFailed: 0,
+    subrequests: 0,
+    d1Queries: 0,
+  };
+
+  it('予算切れで途中で止まった起動を異常とする', () => {
+    expect(cronHealth({ ...base, stoppedBy: 'budget_d1' })).toEqual([
+      expect.objectContaining({ key: 'h:budget', detail: 'budget_d1' }),
+    ]);
+  });
+
+  it('成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動を、同期の異常とする', () => {
+    expect(cronHealth({ ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES, stoppedBy: 'github_unavailable' })).toEqual([
+      expect.objectContaining({ key: 'h:sync' }),
+    ]);
+  });
+
+  it('同期が成功した起動と、成功も障害とみなす件数の失敗も無い起動は、異常としない', () => {
+    for (const report of [
+      base,
+      { ...base, synced: 0, failed: 0 },
+      { ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES - 1 },
+      { ...base, synced: 0, failed: 0, stoppedBy: 'github_rate_limited' },
+    ]) {
+      expect(cronHealth(report)).toEqual([]);
+    }
+  });
+
+  it('削除済みか非公開のプラグインの同期を成功に数えず、ほかの全件が失敗した起動を同期の異常とする', async () => {
+    // 403 は GitHub の障害の印ではなく、404 のプラグインが後ろに並んでも、同期は打ち切られずに処理する。
+    for (const i of [1, 2, 3, 4]) await insertBarePlugin(i, `2000-01-0${i}T00:00:00Z`);
+    network.use(
+      ...imageHandlers(),
+      ...downloadHandlers(),
+      ...[1, 2, 3].map((i) =>
+        http.get(`https://api.github.com/repositories/${920000 + i}`, () => new HttpResponse(null, { status: 403 })),
+      ),
+      http.get('https://api.github.com/repositories/920004', () => new HttpResponse(null, { status: 404 })),
+      ...releaseCheckHandlers(),
+    );
+    const report = await runCron(env);
+    expect(report).toMatchObject({ synced: 0, removed: 1, failed: 3 });
+    expect(cronHealth(report)).toEqual([expect.objectContaining({ key: 'h:sync' })]);
+  });
+
+  it('定期処理が GitHub の障害で同期できなかったとき、Discord へ知らせ、h:sync を記録する', async () => {
+    const requests: Array<{ content: string }> = [];
+    await registerFixture();
+    network.use(
+      await githubOutage(),
+      http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 })),
+      http.post('https://discord.com/api/webhooks/123/token-for-test', async ({ request }) => {
+        requests.push((await request.json()) as { content: string });
+        return HttpResponse.json({ id: '1' });
+      }),
+      ...scannerHandlers({ mb: 0 }),
+      ...releaseCheckHandlers(),
+    );
+    const report = await runCron({
+      ...env,
+      DISCORD_WEBHOOK_URL: 'https://discord.com/api/webhooks/123/token-for-test',
+    });
+    expect(report.adminNotify).toBe('sent');
+    expect(requests[0]?.content).toContain('同期がすべて失敗しました');
+    const rows = await env.DB.prepare('SELECT key FROM admin_notifications').all<{ key: string }>();
+    expect(rows.results.map((row) => row.key)).toContain('h:sync');
+  });
+});
+
 describe('新しい版の検査の無料枠の待ち', () => {
   it('無料枠が戻る時刻までは、レビューだけが残った版を選ばず、試行の回数も進めない', async () => {
     await registerFixture();
@@ -1477,9 +1557,11 @@ describe('runCron の同期で保存するリリース', () => {
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
-    await runCron(env);
+    const report = await runCron(env);
     const row = await env.DB.prepare('SELECT removed FROM plugins').first<{ removed: number }>();
     expect(row?.removed).toBe(1);
+    // 非公開の経路も、同期の成功に数えず掲載終了の記録に数える。
+    expect(report).toMatchObject({ synced: 0, removed: 1 });
   });
 
   it('C09 タグ名が規則に合わないリリースは、配布物ごと保存しない', async () => {
