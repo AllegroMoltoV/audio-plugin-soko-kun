@@ -34,6 +34,14 @@ Registry への公開は、`.github/workflows/deploy.yml` の job `publish-regis
 
 エンドポイント、説明、版を変えたときは、`server.json` を直し、`version` を上げてから、`deploy.yml` を実行します。公開に失敗したときは、同じ実行の job `publish-registry` だけを再実行できます。deploy は再実行しません。公開後は、`https://registry.modelcontextprotocol.io/v0/servers?search=audio-plugin-soko-kun&version=latest` で、登録された内容を確かめます。
 
+### 版ごとの GitHub のリリース
+
+版を上げて本番へ配備したときは、同じ版の GitHub のリリースを `v0.1.49` の形のタグで作ります。タグは、配備した `deploy.yml` の実行のコミットに付けます。リリースの説明には、README の更新履歴のその版の文を使います。0.1.48 以前の版には、リリースとタグがありません。
+
+タグの ruleset `release-tags` は、すべてのタグの作成・更新・削除を制限しています。リポジトリの管理者は例外のため、`AllegroMoltoV` のアカウントでリリースを作れます。
+
+リポジトリでは、不変のリリース (immutable release) を有効にしています。公開したリリースのタグと配布物は、後から変えられません。タグはリリースがある間は消せず、リリースを消した後も同じ名前を使えません。タイトルと説明は後から直せます。そのため、リリースを作る前に、タグを付けるコミットが配備したコミットと一致することを確かめます。
+
 ### 名前空間の権限
 
 Registry は、OIDC のトークンの `repository_owner` だけから `io.github.<所有者>/*` の権限を与えます。environment、ワークフロー、ブランチは見ません。そのため、所有者のリポジトリで `id-token: write` を持つすべてのワークフローが、この名前空間の全体へ公開できます。`production` の承認は、この経路を守りません。job `publish-registry` に `environment` を付けないのは、このためです。公開は `needs` により、承認済みの deploy の後に限られます。
