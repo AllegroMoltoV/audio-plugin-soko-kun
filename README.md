@@ -14,7 +14,7 @@ VST® is a registered trademark of Steinberg Media Technologies GmbH.
 
 ## English
 
-Audio Plugin Soko-kun is an independent, open registry of open-source audio plugins in VST 3, CLAP, LV2 and Audio Unit formats. Like its sibling [Plugin Soko-kun](https://github.com/AllegroMoltoV/plugin-soko-kun) for OBS Studio, it is designed MCP-first, so AI coding agents such as Claude Code and Codex can search for plugins and register GitHub repositories directly. A read-only web catalog is also provided at https://audio-soko-kun.allegromoltov.jp.
+Audio Plugin Soko-kun is an independent, open registry of open-source audio plugins in VST 3, CLAP, LV2 and Audio Unit formats. Like its sibling [Plugin Soko-kun](https://github.com/AllegroMoltoV/plugin-soko-kun) for OBS Studio, it is designed MCP-first, so AI coding agents such as Claude Code and Codex can search for plugins and register GitHub repositories directly. A read-only web catalog is also provided at https://audio-soko-kun.a11v.dev.
 
 This project is an unofficial service that is not affiliated with Steinberg Media Technologies GmbH, the CLAP project, Apple, or the LV2 project.
 
@@ -24,15 +24,17 @@ Malware disguised as cracked audio plugins has been reported repeatedly, and in 
 
 ### Usage
 
-Connect an MCP client to `https://audio-soko-kun.allegromoltov.jp/mcp`.
+Connect an MCP client to `https://audio-soko-kun.a11v.dev/mcp`.
 
 ```sh
 # Claude Code
-claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.a11v.dev/mcp
 
 # Codex
-codex mcp add audio-plugin-soko-kun --url https://audio-soko-kun.allegromoltov.jp/mcp
+codex mcp add audio-plugin-soko-kun --url https://audio-soko-kun.a11v.dev/mcp
 ```
+
+If you registered the old URL `https://audio-soko-kun.allegromoltov.jp/mcp`, remove it with `claude mcp remove <name>` or `codex mcp remove <name>`, then add the new URL. With the old URL, signing in fails. If you installed the Claude Code plugin `audio-soko-kun-plugin-dev` for authors, run `claude plugin marketplace update audio-plugin-soko-kun` and `claude plugin update audio-soko-kun-plugin-dev@audio-plugin-soko-kun`, then restart Claude Code.
 
 Searching and viewing details work without signing in. To register a repository you administer, sign in with GitHub first: run `/mcp` in Claude Code, or `codex mcp login audio-plugin-soko-kun` in Codex. Then ask, for example, "Register the audio plugin in this GitHub repository". New releases are picked up automatically. Authors can ask, for example, "Check whether my plugin meets the listing conditions" before a release, and "Is the new release of my plugin listed?" after it.
 
@@ -43,7 +45,7 @@ claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun
 claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun
 ```
 
-The listing conditions, the security policy, and how to report a problem are on the website: [What is Audio Plugin Soko-kun?](https://audio-soko-kun.allegromoltov.jp/about?lang=en), [Listing policy](https://audio-soko-kun.allegromoltov.jp/policy?lang=en), [Submit a plugin](https://audio-soko-kun.allegromoltov.jp/submit?lang=en), [Security and disclaimer](https://audio-soko-kun.allegromoltov.jp/security?lang=en), [Report](https://audio-soko-kun.allegromoltov.jp/report?lang=en).
+The listing conditions, the security policy, and how to report a problem are on the website: [What is Audio Plugin Soko-kun?](https://audio-soko-kun.a11v.dev/about?lang=en), [Listing policy](https://audio-soko-kun.a11v.dev/policy?lang=en), [Submit a plugin](https://audio-soko-kun.a11v.dev/submit?lang=en), [Security and disclaimer](https://audio-soko-kun.a11v.dev/security?lang=en), [Report](https://audio-soko-kun.a11v.dev/report?lang=en).
 
 ### Contents
 
@@ -77,7 +79,7 @@ MIT License. See [LICENSE](LICENSE). The VST Compatible logo images (`docs/image
 
 ## 日本語
 
-音のプラグイン倉庫くんは、VST 3・CLAP・LV2・Audio Unit のオープンソースのオーディオプラグインを掲載する、独立した非公式のレジストリです。OBS Studio 向けの[配信プラグイン倉庫くん](https://github.com/AllegroMoltoV/plugin-soko-kun)の姉妹で、MCP を主な操作手段にします。Claude Code や Codex などの AI のコーディングエージェントから、プラグインを探したり、GitHub のリポジトリを登録したりできます。閲覧専用の Web カタログを https://audio-soko-kun.allegromoltov.jp で提供しています。
+音のプラグイン倉庫くんは、VST 3・CLAP・LV2・Audio Unit のオープンソースのオーディオプラグインを掲載する、独立した非公式のレジストリです。OBS Studio 向けの[配信プラグイン倉庫くん](https://github.com/AllegroMoltoV/plugin-soko-kun)の姉妹で、MCP を主な操作手段にします。Claude Code や Codex などの AI のコーディングエージェントから、プラグインを探したり、GitHub のリポジトリを登録したりできます。閲覧専用の Web カタログを https://audio-soko-kun.a11v.dev で提供しています。
 
 Steinberg Media Technologies GmbH、CLAP のプロジェクト、Apple、LV2 のプロジェクトとは関係のない非公式のサービスです。
 
@@ -120,15 +122,17 @@ Steinberg Media Technologies GmbH、CLAP のプロジェクト、Apple、LV2 の
 
 ### 使い方
 
-MCP クライアントを `https://audio-soko-kun.allegromoltov.jp/mcp` に接続します。
+MCP クライアントを `https://audio-soko-kun.a11v.dev/mcp` に接続します。
 
 ```sh
 # Claude Code
-claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.a11v.dev/mcp
 
 # Codex
-codex mcp add audio-plugin-soko-kun --url https://audio-soko-kun.allegromoltov.jp/mcp
+codex mcp add audio-plugin-soko-kun --url https://audio-soko-kun.a11v.dev/mcp
 ```
+
+旧い URL `https://audio-soko-kun.allegromoltov.jp/mcp` を登録している場合は、`claude mcp remove <名前>` か `codex mcp remove <名前>` で消してから、新しい URL を登録します。旧い URL のままではサインインできません。作者向けの Claude Code のプラグイン `audio-soko-kun-plugin-dev` を入れている場合は、`claude plugin marketplace update audio-plugin-soko-kun` と `claude plugin update audio-soko-kun-plugin-dev@audio-plugin-soko-kun` を実行し、Claude Code を再起動します。
 
 検索と詳細の取得は、サインインなしで使えます。自分が管理するリポジトリを登録するときは、先に GitHub でサインインします。Claude Code では `/mcp` を、Codex では `codex mcp login audio-plugin-soko-kun` を実行します。そのうえで「この GitHub リポジトリのオーディオプラグインを登録して」のように話しかけます。新しいリリースは自動で取り込みます。作者は、リリースの前に「このプラグインの掲載の条件を確かめて」、リリースのあとに「新しい版の掲載の状況を確かめて」のように話しかけて確かめられます。
 
@@ -139,7 +143,7 @@ claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun
 claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun
 ```
 
-掲載の条件、セキュリティの方針、問題の通報の方法は Web サイトに記載しています。[音のプラグイン倉庫くんとは？](https://audio-soko-kun.allegromoltov.jp/about)、[掲載ポリシー](https://audio-soko-kun.allegromoltov.jp/policy)、[プラグインを登録する](https://audio-soko-kun.allegromoltov.jp/submit)、[セキュリティと免責](https://audio-soko-kun.allegromoltov.jp/security)、[通報](https://audio-soko-kun.allegromoltov.jp/report) を参照してください。
+掲載の条件、セキュリティの方針、問題の通報の方法は Web サイトに記載しています。[音のプラグイン倉庫くんとは？](https://audio-soko-kun.a11v.dev/about)、[掲載ポリシー](https://audio-soko-kun.a11v.dev/policy)、[プラグインを登録する](https://audio-soko-kun.a11v.dev/submit)、[セキュリティと免責](https://audio-soko-kun.a11v.dev/security)、[通報](https://audio-soko-kun.a11v.dev/report) を参照してください。
 
 ### AI 利用開示
 

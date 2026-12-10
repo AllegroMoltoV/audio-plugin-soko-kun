@@ -84,7 +84,7 @@ sequenceDiagram
     {
       "id": "example-owner/example-delay",
       "githubUrl": "https://github.com/example-owner/example-delay",
-      "detailUrl": "https://audio-soko-kun.allegromoltov.jp/plugins/example-owner/example-delay",
+      "detailUrl": "https://audio-soko-kun.a11v.dev/plugins/example-owner/example-delay",
       "publicStatus": "listed",
       "listedVersion": "v1.1.0",
       "notices": [],

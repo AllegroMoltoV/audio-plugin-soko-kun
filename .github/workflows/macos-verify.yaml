@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOKO_KUN_ORIGIN: https://audio-soko-kun.allegromoltov.jp
+  SOKO_KUN_ORIGIN: https://audio-soko-kun.a11v.dev
   # 配布物 1 件の取得の上限 (2 GiB) と、judge の最初に確かめる空き容量 (取得の上限と展開後の合計の上限 4 GiB に 1 GiB を足した値)
   MAX_DOWNLOAD_BYTES: '2147483648'
   MIN_FREE_BYTES: '7516192768'

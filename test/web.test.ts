@@ -779,7 +779,7 @@ describe('Google AI で検索', () => {
       const { refresh } = targetsOf(await response.text());
       expect(refresh.href.length, lang).toBeLessThanOrEqual(2048);
       // 本番の ORIGIN でも収まる
-      const production = DICTS[lang].aiSearchPrompt('https://audio-soko-kun.allegromoltov.jp/', '漢'.repeat(100));
+      const production = DICTS[lang].aiSearchPrompt('https://audio-soko-kun.a11v.dev/', '漢'.repeat(100));
       expect(aiSearchUrl(production).length, lang).toBeLessThanOrEqual(2048);
     }
   });

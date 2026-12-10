@@ -18,7 +18,7 @@ MCP クライアントの利用者が本サービスを見つけられるよう�
 | `name` | `io.github.AllegroMoltoV/audio-plugin-soko-kun`。`io.github.<アカウント名>/` で始まる名前は、GitHub のアカウントでの認証で所有を示せる。DNS の設定は要らない |
 | `description` | Registry の上限の 100 文字以内。宣伝の語を並べない |
 | `version` | 本サービスの版。README の更新履歴、`package.json` と `package-lock.json` の `version`、`src/mcp/server.ts` の MCP の `serverInfo` の `version` にそろえる |
-| `remotes` | `streamable-http` と `https://audio-soko-kun.allegromoltov.jp/mcp` |
+| `remotes` | `streamable-http` と `https://audio-soko-kun.a11v.dev/mcp` |
 | `icons` | `/logo.png` (256 x 256 px) と `/logo.svg`。MCP の `serverInfo` のアイコンと同じもの |
 
 Registry は `version` を登録ごとの識別子として扱い、本番の Worker の版とは照合しません。版を上げただけの変更は、本番へ配備しなくても登録し直せます。

@@ -12,7 +12,7 @@
    npm run admin -- suspend-release <owner/repo> <tag> "<告知の文>" --remote
    ```
 
-   止めた版は、告知ページ `https://audio-soko-kun.allegromoltov.jp/notices` と、そのプラグインの詳細ページと `get_plugin` の警告に表示されます。告知の文には、公開してよい範囲の内容だけを書きます。
+   止めた版は、告知ページ `https://audio-soko-kun.a11v.dev/notices` と、そのプラグインの詳細ページと `get_plugin` の警告に表示されます。告知の文には、公開してよい範囲の内容だけを書きます。
 
 2. 影響を確かめる: 止めた版の配布物の SHA-256 と掲載の期間を確認します。
 

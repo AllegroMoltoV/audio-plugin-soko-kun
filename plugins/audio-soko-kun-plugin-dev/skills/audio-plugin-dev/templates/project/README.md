@@ -3,7 +3,7 @@
 A stereo gain plugin for DAWs. VST® 3 and CLAP formats for Windows x64 and Linux x86_64.
 
 <!-- After the first release is listed, link the listing page here:
-Listed on [Audio Plugin Soko-kun](https://audio-soko-kun.allegromoltov.jp/plugins/<owner>/<repository>?lang=en), which links only to releases that passed its checks. -->
+Listed on [Audio Plugin Soko-kun](https://audio-soko-kun.a11v.dev/plugins/<owner>/<repository>?lang=en), which links only to releases that passed its checks. -->
 
 ## Features
 

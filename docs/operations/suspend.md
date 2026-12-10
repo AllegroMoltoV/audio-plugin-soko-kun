@@ -96,7 +96,7 @@
    ```
 
 3. 出力の `admin_suspended` が 1 であることを確認します。
-4. 詳細ページ `https://audio-soko-kun.allegromoltov.jp/plugins/<owner>/<repo>` を開き、掲載停止の表示と理由を確認します。ダウンロードボタンが無いことも確認します。
+4. 詳細ページ `https://audio-soko-kun.a11v.dev/plugins/<owner>/<repo>` を開き、掲載停止の表示と理由を確認します。ダウンロードボタンが無いことも確認します。
 
 停止は、Cron の同期では解除されません。同期は `admin_suspended` を変更しないためです。
 
@@ -175,7 +175,7 @@
    ```
 
 2. 出力に、止めた版のタグ・`reason` の `admin`・告知の文が表示されることを確認します。
-3. 告知ページ `https://audio-soko-kun.allegromoltov.jp/notices` と詳細ページに、止めた版の警告が出ていることを確認します。
+3. 告知ページ `https://audio-soko-kun.a11v.dev/notices` と詳細ページに、止めた版の警告が出ていることを確認します。
 
 止めた版の記録は削除できません。告知の文を直すときは、同じ版にもう一度 `suspend-release` を実行します。
 
