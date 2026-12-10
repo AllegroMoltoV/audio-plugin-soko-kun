@@ -151,6 +151,11 @@ MIT License です。[LICENSE](LICENSE) を参照してください。VST Compat
 
 ## 更新履歴
 
+### 0.1.46 (2026-12-10)
+
+- 音のプラグイン倉庫くんのドメインを `https://audio-soko-kun.a11v.dev` に移しました。旧いドメイン `https://audio-soko-kun.allegromoltov.jp` へのアクセスは、同じページへ 308 で転送します。
+- MCP の接続先は `https://audio-soko-kun.a11v.dev/mcp` です。旧い URL を登録したままでは作者のツールにサインインできないため、登録し直してください。旧い URL のまま接続している AI エージェントには、登録のし直しを案内します。
+
 ### 0.1.45 (2026-12-10)
 
 - 音のプラグイン倉庫くんを新しいドメイン `audio-soko-kun.a11v.dev` へ移す準備として、新しいドメインでも配信を始めました。正規の URL はまだ `audio-soko-kun.allegromoltov.jp` です。

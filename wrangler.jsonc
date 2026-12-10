@@ -30,11 +30,11 @@
     // triggers・observability・assets (ASSETS の binding を含む) は引き継がれる。
     "production": {
       // AI_GATEWAY_ID: Workers AI の呼び出しを通す AI Gateway。その支出の上限で、派生元と合わせた費用を止める (docs/design/architecture.md)。
-      // LEGACY_HOSTS: 旧いドメイン。ここへ来た要求を ORIGIN へ 308 で転送する。空のあいだは転送しない (src/legacy.ts)。
+      // LEGACY_HOSTS: 旧いドメイン。ここへ来た要求を ORIGIN へ 308 で転送する (src/legacy.ts)。
       "vars": {
-        "ORIGIN": "https://audio-soko-kun.allegromoltov.jp",
+        "ORIGIN": "https://audio-soko-kun.a11v.dev",
         "AI_GATEWAY_ID": "soko-kun-ai",
-        "LEGACY_HOSTS": ""
+        "LEGACY_HOSTS": "audio-soko-kun.allegromoltov.jp"
       },
       "routes": [
         { "pattern": "audio-soko-kun.allegromoltov.jp", "custom_domain": true },

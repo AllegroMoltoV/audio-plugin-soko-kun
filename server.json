@@ -3,16 +3,16 @@
   "name": "io.github.AllegroMoltoV/audio-plugin-soko-kun",
   "title": "Audio Plugin Soko-kun",
   "description": "Search, inspect, and submit open-source VST 3, CLAP, LV2, and AU plugins in an unofficial registry.",
-  "version": "0.1.45",
-  "websiteUrl": "https://audio-soko-kun.allegromoltov.jp",
+  "version": "0.1.46",
+  "websiteUrl": "https://audio-soko-kun.a11v.dev",
   "icons": [
     {
-      "src": "https://audio-soko-kun.allegromoltov.jp/logo.png",
+      "src": "https://audio-soko-kun.a11v.dev/logo.png",
       "mimeType": "image/png",
       "sizes": ["256x256"]
     },
     {
-      "src": "https://audio-soko-kun.allegromoltov.jp/logo.svg",
+      "src": "https://audio-soko-kun.a11v.dev/logo.svg",
       "mimeType": "image/svg+xml",
       "sizes": ["any"]
     }
@@ -24,7 +24,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://audio-soko-kun.allegromoltov.jp/mcp"
+      "url": "https://audio-soko-kun.a11v.dev/mcp"
     }
   ]
 }
