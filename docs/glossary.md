@@ -16,7 +16,7 @@ VST® is a registered trademark of Steinberg Media Technologies GmbH.
 | 用語 | 定義 | 避ける別名 |
 | --- | --- | --- |
 | レジストリ | オープンソースのオーディオプラグインの情報を GitHub から集め、検索できる形で提供する本サービスの全体を指す。配布物そのものは保持しない。 | ストア、マーケット、公式リポジトリ |
-| 配信プラグイン倉庫くん | 本サービスの派生元である、OBS Studio のプラグインのレジストリを指す。URL は https://soko-kun.allegromoltov.jp 、リポジトリは https://github.com/AllegroMoltoV/plugin-soko-kun 。本サービスの文書では略さずに書く。 | 本家、旧版 |
+| 配信プラグイン倉庫くん | 本サービスの派生元である、OBS Studio のプラグインのレジストリを指す。URL は https://soko-kun.a11v.dev 、リポジトリは https://github.com/AllegroMoltoV/plugin-soko-kun 。本サービスの文書では略さずに書く。 | 本家、旧版 |
 | プラグイン | 本サービスに登録された GitHub の公開リポジトリ 1 件を指す。識別子は `owner/repo` を小文字にした文字列で、これをプラグイン ID と呼ぶ。1 つのリポジトリが複数の規格のバンドルを配っても、プラグインは 1 件である。 | アプリ、パッケージ、製品 |
 | 掲載 | プラグインを Web カタログと `search_plugins` の結果に出すことを指す。掲載は安全性や品質の認証を意味しない。 | 承認、認定、公開審査 |
 | 掲載状態 | プラグインごとに算出する、掲載中・検査待ち・停止・掲載終了の 4 値を指す。データベースには保存せず、問い合わせのたびに求める。 | ステータス列、公開フラグ |
@@ -89,4 +89,4 @@ VST® is a registered trademark of Steinberg Media Technologies GmbH.
 | CIMD | Client ID Metadata Document の略。MCP クライアントが自らのメタデータを HTTPS の URL で公開し、その URL を `client_id` として使う登録方式を指す。 | 静的登録 |
 | DCR | Dynamic Client Registration の略。MCP クライアントが登録用エンドポイントへ要求を送り、`client_id` を発行してもらう登録方式を指す。 | 自動登録 |
 | audience | アクセストークンを使ってよいリソースを示す値を指す。本サービスでは `<ORIGIN>/mcp` で、一致しないトークンは拒否する。 | 対象者、スコープ |
-| `ORIGIN` | 本サービスの公開 URL の起点を指す。Worker の環境変数 `ORIGIN` で与える。本番の値は `https://audio-soko-kun.allegromoltov.jp`。 | ホスト名、ベース URL |
+| `ORIGIN` | 本サービスの公開 URL の起点を指す。Worker の環境変数 `ORIGIN` で与える。本番の値は `https://audio-soko-kun.a11v.dev`。 | ホスト名、ベース URL |

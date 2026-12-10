@@ -6,19 +6,21 @@ Read this to the author before registering (the same text is the first item, `im
 
 Criteria document: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md
 
-Audio Plugin Soko-kun (音のプラグイン倉庫くん, https://audio-soko-kun.allegromoltov.jp) is an unofficial registry of open-source audio plugins (VST 3, CLAP, LV2, Audio Unit) that AI agents use through MCP. It links to the release files on GitHub and does not redistribute them. The author registers the repository once. After that, each new GitHub release is picked up, checked, and listed if it passes. The current conditions are on https://audio-soko-kun.allegromoltov.jp/submit?lang=en and https://audio-soko-kun.allegromoltov.jp/policy?lang=en.
+Audio Plugin Soko-kun (音のプラグイン倉庫くん, https://audio-soko-kun.a11v.dev) is an unofficial registry of open-source audio plugins (VST 3, CLAP, LV2, Audio Unit) that AI agents use through MCP. It links to the release files on GitHub and does not redistribute them. The author registers the repository once. After that, each new GitHub release is picked up, checked, and listed if it passes. The current conditions are on https://audio-soko-kun.a11v.dev/submit?lang=en and https://audio-soko-kun.a11v.dev/policy?lang=en.
 
 ## Connect and sign in
 
 The plugin that contains this skill also registers the MCP server `audio-plugin-soko-kun`, so installing the plugin is enough. `claude mcp list` shows it as `plugin:audio-soko-kun-plugin-dev:audio-plugin-soko-kun`. Where the author has also registered the same URL with `claude mcp add`, the list showed only that registration, and its tools are named `mcp__audio-plugin-soko-kun__<tool>`. If the skill was copied without the plugin, register the server yourself:
 
 ```sh
-claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http audio-plugin-soko-kun https://audio-soko-kun.a11v.dev/mcp
 ```
+
+If the author registered the old URL `https://audio-soko-kun.allegromoltov.jp/mcp`, run `claude mcp remove <name>` first and add the new URL. With the old URL, signing in fails.
 
 Searching and reading details work without signing in. `submit_plugin` (both modes) and `list_my_plugins` need a GitHub sign-in: the author runs `/mcp` in Claude Code, chooses the `audio-plugin-soko-kun` server, and signs in. In one project, the server's tools did not appear in a tool search until the author had signed in; ask the author to sign in at the start of stage 1. The author must be an admin of the repository. The service never gets write access to it.
 
-If the author also uses Plugin Soko-kun (配信プラグイン倉庫くん, for OBS Studio plugins), its tools have the same short names, such as `submit_plugin`, and a tool search for `submit_plugin` can return those first. Its server is `plugin-soko-kun` at `soko-kun.allegromoltov.jp`. Before calling a tool, check that its full name contains `audio-plugin-soko-kun`.
+If the author also uses Plugin Soko-kun (配信プラグイン倉庫くん, for OBS Studio plugins), its tools have the same short names, such as `submit_plugin`, and a tool search for `submit_plugin` can return those first. Its server is `plugin-soko-kun` at `soko-kun.a11v.dev`. Before calling a tool, check that its full name contains `audio-plugin-soko-kun`.
 
 ## `.audio-soko-kun/`: declaration, logo, and description image
 
@@ -109,4 +111,4 @@ These rules read every changed file, including agent and editor settings such as
 
 ## Renaming or transferring the repository
 
-See https://audio-soko-kun.allegromoltov.jp/submit?lang=en#rename . In short: the catalog follows the repository by its GitHub ID, so a rename needs no action; do not create another repository with the old name; after a transfer, the next release waits for an administrator (`owner-changed`).
+See https://audio-soko-kun.a11v.dev/submit?lang=en#rename . In short: the catalog follows the repository by its GitHub ID, so a rename needs no action; do not create another repository with the old name; after a transfer, the next release waits for an administrator (`owner-changed`).

@@ -1,6 +1,6 @@
 ---
 name: audio-plugin-dev
-description: Build an open-source audio plugin (VST 3 and CLAP, optionally with a GUI) with Claude Code and get it listed on Audio Plugin Soko-kun (音のプラグイン倉庫くん, https://audio-soko-kun.allegromoltov.jp). Use when the user wants to plan, scaffold, implement, test, release, or publish a DAW plugin (effect, instrument, analyzer, MIDI, or utility), build VST 3 from CLAP with clap-wrapper, validate with pluginval and clap-validator in CI, test a plugin GUI without a display, release with build provenance attestations and immutable releases, or submit a plugin to Audio Plugin Soko-kun or fix a release it held or rejected.
+description: Build an open-source audio plugin (VST 3 and CLAP, optionally with a GUI) with Claude Code and get it listed on Audio Plugin Soko-kun (音のプラグイン倉庫くん, https://audio-soko-kun.a11v.dev). Use when the user wants to plan, scaffold, implement, test, release, or publish a DAW plugin (effect, instrument, analyzer, MIDI, or utility), build VST 3 from CLAP with clap-wrapper, validate with pluginval and clap-validator in CI, test a plugin GUI without a display, release with build provenance attestations and immutable releases, or submit a plugin to Audio Plugin Soko-kun or fix a release it held or rejected.
 ---
 
 # Building an audio plugin and listing it on Audio Plugin Soko-kun

@@ -405,7 +405,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | D28 | `LEGACY_HOSTS` に挙げた旧いドメインへの要求 | GET と POST を、同じパスとクエリのまま `ORIGIN` へ 308 で転送する。`/mcp` と `/mcp/` の下の転送にだけ `moved_from=legacy` を付ける。`LEGACY_HOSTS` は、コンマ区切り・前後の空白・大文字・port を含めて照合する。`LEGACY_HOSTS` が空のとき、`ORIGIN` 自身のホスト、ほかのホストへの要求は転送しない。Worker の入口で、静的アセットと OAuth の経路より前に転送し、`rate_limit` に書き込まない |
 | D29 | 旧いドメインへの `/internal/checks/` と `/internal/macos-checks/` の要求 | 転送せずに処理する。検証のワークフローは転送を追わないため |
 | D30 | Worker を先に通す静的アセット | `/og.png`・`/logo.png`・`/images/` の下の 2 つの画像を、`public/_headers` の `Cache-Control` と `X-Content-Type-Options` を付けて返す。Worker 側の一覧が、`wrangler.jsonc` の `assets.run_worker_first` と同じ範囲である |
-| D31 | 旧い URL の `/mcp` から転送された印のある MCP の要求 | instructions、`search_plugins` と `get_plugin` の説明、`search_plugins` の応答に、`ORIGIN` の `/mcp` を含む案内を足す。印の無い要求には足さない。印があっても、作者のツールの認証の振り分けは変わらない。案内の文言は確かめない |
+| D31 | 旧い URL の `/mcp` から転送された印のある MCP の要求 | instructions、`search_plugins` と `get_plugin` の説明、`search_plugins` の応答に、`ORIGIN` の `/mcp` を含む案内を足す。印の無い要求には足さない。足さないことも、肯定側と同じ `moved to` の語で確かめる。印があっても、作者のツールの認証の振り分けは変わらない。案内の文言の全体は確かめない |
 
 次のテストは、シナリオの表に載せません。
 
@@ -490,7 +490,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | `translate.test.ts` の `unwrapEmphasis` と `translationHash`、`images.test.ts` の大きさの上限と条件に合う画像の値 | D14 | なし |
 | `images.test.ts` の SVG と形式の食い違い | X06 | なし |
 | `domain/metadata.test.ts` の `summarizeReadme` | X04 | なし |
-| `legacy.test.ts` | N08・D28 から D31 | 転送しない受け口を `/internal/checks/` と `/internal/macos-checks/` にする。Worker を先に通す静的アセットに `/images/` の下の画像を足し、Worker 側の一覧と `wrangler.jsonc` の一覧の一致を確かめるテストを足す。案内の確かめは、`ORIGIN` の `/mcp` を含むことに限る |
+| `legacy.test.ts` | N08・D28 から D31 | 転送しない受け口を `/internal/checks/` と `/internal/macos-checks/` にする。Worker を先に通す静的アセットに `/images/` の下の画像を足し、Worker 側の一覧と `wrangler.jsonc` の一覧の一致を確かめるテストを足す。案内の確かめは、`ORIGIN` の `/mcp` を含むことに限る。印の無い要求に案内が無いことも、肯定側と同じ `moved to` の語で確かめる |
 | `web.test.ts` の「Google AI で検索」 | D17 から D26 | 質問の文とプライバシーポリシーの文を本サービスのものに替える。7 言語の質問の文は辞書から引くため、期待値は辞書の関数で組み立てる |
 
 ### 作り直すもの

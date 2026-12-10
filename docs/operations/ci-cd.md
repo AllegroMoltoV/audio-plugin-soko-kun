@@ -58,7 +58,7 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 
 ジョブの内容は次のとおりです。`prepare` と `scan` を合わせると、`verify.yaml` は、検証を待つ配布物の一覧を Worker の `/internal/checks/pending` から受け取り、配布物ごとに SHA-256 の照合・証明の検証・アーカイブの中身の検査を行います。続けて、通信の検出を待つ版ごとに、版のコミットのソースを取得して通信の API を探します。結果は `/internal/checks/results` へまとめて 1 回で送ります。どちらの要求にも、`aud` を `audio-soko-kun` にした GitHub Actions の OIDC のトークンを添えます。Worker は、このリポジトリの `main` で動作する `verify.yaml` のトークンだけを受け付けます。そのため、ジョブは `main` で起動したときだけ実行します。
 
-送り先は、ワークフローの `env` の `SOKO_KUN_ORIGIN` にある本番の URL `https://audio-soko-kun.allegromoltov.jp` です。配布物は 1 件ずつ最大 2 GiB まで取得し、処理を終えるたびに削除します。`scan` の最初にランナーの空き容量を確かめ、3 GiB に満たなければその回の処理を行いません。`scan` の時間の上限は 40 分です。`scan` の開始から 25 分を過ぎたら、新しい配布物と通信の検出のソースを取得せず、次の回に回します。同時に 1 つだけ実行し、実行中の検証を取り消しません。検査の規則は [検査と同期](../design/scanning.md) に記載しています。
+送り先は、ワークフローの `env` の `SOKO_KUN_ORIGIN` にある本番の URL `https://audio-soko-kun.a11v.dev` です。配布物は 1 件ずつ最大 2 GiB まで取得し、処理を終えるたびに削除します。`scan` の最初にランナーの空き容量を確かめ、3 GiB に満たなければその回の処理を行いません。`scan` の時間の上限は 40 分です。`scan` の開始から 25 分を過ぎたら、新しい配布物と通信の検出のソースを取得せず、次の回に回します。同時に 1 つだけ実行し、実行中の検証を取り消しません。検査の規則は [検査と同期](../design/scanning.md) に記載しています。
 
 Worker の定期処理は、15 分ごとの起動の最後に、検証を待つ配布物か通信の検出を待つ版があるときだけ `verify.yaml` を起動します。起動には、後述の `GITHUB_DISPATCH_TOKEN` を使います。
 
@@ -112,7 +112,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、まだ旧いドメインです。新しいドメインは、切り替えの前に配信を始めるために足しています。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・旧いドメインを指す `LEGACY_HOSTS`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、新しいドメインです。旧いドメインの `routes` は、`LEGACY_HOSTS` で旧いドメインへの要求を `ORIGIN` へ 308 で転送するために残しています。転送は `src/legacy.ts` が行います。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
 
 | 項目 | 値 |
 | --- | --- |
@@ -121,7 +121,8 @@ Dependabot の PR も CI を通してからマージします。
 | D1 の binding | `DB` |
 | KV の binding | `OAUTH_KV` |
 | Cron | `*/15 * * * *` |
-| 本番の `ORIGIN` | `https://audio-soko-kun.allegromoltov.jp` |
+| 本番の `ORIGIN` | `https://audio-soko-kun.a11v.dev` |
+| 本番の `LEGACY_HOSTS` | `audio-soko-kun.allegromoltov.jp`。ここへ来た要求を `ORIGIN` へ 308 で転送する |
 | 本番の `AI_GATEWAY_ID` | `soko-kun-ai`。配信プラグイン倉庫くんと共有するゲートウェイで、その支出の上限で 2 つのサービスの Workers AI の費用を止める ([アーキテクチャ](../design/architecture.md)) |
 
 `production` 環境の `database_id` と KV の `id` には、2026-11-14 に作った本番のリソースの ID を書いています。Worker は `production` 環境の名前を付けた `audio-plugin-soko-kun-production` として配備されます。
@@ -148,7 +149,7 @@ npx wrangler secret put DISCORD_WEBHOOK_URL --env production
 
 `DISCORD_WEBHOOK_URL` は、依頼者が Discord で管理者だけが見られるチャンネルを作り、そのチャンネルの連携サービスの設定で作った webhook の URL です。URL はチャットやファイルに残さず、依頼者が直接設定します。
 
-本番用の GitHub OAuth App の Authorization callback URL には、`https://audio-soko-kun.allegromoltov.jp/callback` を指定します。認可の流れは [認証と認可](../design/auth.md) に記載しています。
+本番用の GitHub OAuth App の Authorization callback URL には、`https://audio-soko-kun.a11v.dev/callback` を指定します。認可の流れは [認証と認可](../design/auth.md) に記載しています。
 
 ### 検証のワークフローを起動するトークン
 
@@ -199,7 +200,7 @@ npx wrangler tail --env production
    npx wrangler deploy --env production
    ```
 
-5. `https://audio-soko-kun.allegromoltov.jp/` と `https://audio-soko-kun.allegromoltov.jp/mcp` が応答することを確認します。
+5. `https://audio-soko-kun.a11v.dev/` と `https://audio-soko-kun.a11v.dev/mcp` が応答することを確認します。
 
 ## public にした後に設定する項目
 
@@ -257,4 +258,4 @@ npx wrangler tail --env production
 1. GitHub の Actions の画面で `Deploy` を選び、`main` を指定して実行します。
 2. environment `production` の承認を求められたら、内容を確認して承認します。
 3. ジョブの成功を確認します。
-4. `https://audio-soko-kun.allegromoltov.jp/` と `https://audio-soko-kun.allegromoltov.jp/mcp` が応答することを確認します。
+4. `https://audio-soko-kun.a11v.dev/` と `https://audio-soko-kun.a11v.dev/mcp` が応答することを確認します。

@@ -162,10 +162,10 @@ describe('旧い URL の MCP に足す移行の案内', () => {
 
   it('印の無い要求には案内を足さない', async () => {
     const init = await result(await SELF.fetch(initialize()));
-    expect(String(init.instructions)).not.toContain('NOTICE');
+    expect(String(init.instructions)).not.toContain('moved to');
     const list = await result(await SELF.fetch(rpc('tools/list', {})));
     for (const tool of list.tools as Array<{ description: string }>) {
-      expect(tool.description).not.toContain('NOTICE');
+      expect(tool.description).not.toContain('moved to');
     }
     const call = await result(await SELF.fetch(rpc('tools/call', { name: 'search_plugins', arguments: {} })));
     const payload = JSON.parse((call.content as Array<{ text: string }>)[0]?.text ?? '{}') as Record<string, unknown>;
