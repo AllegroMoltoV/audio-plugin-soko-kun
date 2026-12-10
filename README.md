@@ -155,6 +155,10 @@ MIT License です。[LICENSE](LICENSE) を参照してください。VST Compat
 
 ## 更新履歴
 
+### 0.1.47 (2026-12-10)
+
+- 画面の下部にある姉妹サービスの配信プラグイン倉庫くんへのリンクを、配信プラグイン倉庫くんの新しいドメイン `https://soko-kun.a11v.dev` にしました。これまでのリンク先 `https://soko-kun.allegromoltov.jp` からも転送されていたため、リンクの行き先は変わりません。
+
 ### 0.1.46 (2026-12-10)
 
 - 音のプラグイン倉庫くんのドメインを `https://audio-soko-kun.a11v.dev` に移しました。旧いドメイン `https://audio-soko-kun.allegromoltov.jp` へのアクセスは、同じページへ 308 で転送します。
