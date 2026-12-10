@@ -29,12 +29,13 @@ Get the author's explicit approval in the conversation before each of these oper
 
 - Creating a GitHub repository, or making a private repository public
 - `git push` to any branch, and pushing tags
-- Creating, disabling, or changing a branch or tag ruleset, even temporarily
+- Merging a pull request, including a merge with `gh pr merge --admin`
+- Creating, changing, or deleting a branch or tag ruleset
 - Creating, publishing, or deleting a GitHub release, and deleting tags or release assets
 - Changing repository settings, such as turning on immutable releases, or the repository description
 - Registering the plugin on Audio Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-Claude Code's auto mode classifier blocks several of these operations, such as disabling a ruleset. Do not look for a way around the block. Explain the operation, wait for the author's approval, and let the author run it or allow it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work.
+Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and let the author run it or allow it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work.
 
 Read-only operations need no approval: `gh api` GET requests, `gh run list`, `gh release view`, `get_plugin`, `search_plugins`, `list_my_plugins`, and `submit_plugin` in `check` mode.
 
