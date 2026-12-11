@@ -35,7 +35,7 @@ Each step that writes to GitHub needs the author's approval.
 
 ## When the tag's run fails
 
-Re-run the run or re-push the tag only with the author's approval. A re-run or a re-pushed tag uses the workflow of the commit the tag points to. If the workflow itself was wrong, fix it on `main`, check that no release exists for the tag, and, with the author's approval, delete the tag and create it again on the fixed commit. Do not delete a published release: it is immutable, and the next version is the way forward.
+A re-run or a re-pushed tag uses the workflow of the commit the tag points to. If the workflow itself was wrong, fix it on `main`, check that no release exists for the tag, delete the tag, and create it again on the fixed commit. Do not delete a published release: it is immutable, and the next version is the way forward.
 
 ## Notes on `gh`
 
