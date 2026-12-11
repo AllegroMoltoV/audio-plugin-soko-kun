@@ -382,42 +382,49 @@ describe('ルールの unclear の説明', () => {
 });
 
 describe('repository-protection', () => {
-  const branch = (review: number) => ({
-    target: 'branch' as const,
-    include: ['~DEFAULT_BRANCH'],
-    rules: [
-      { type: 'deletion', parameters: {} },
-      { type: 'non_fast_forward', parameters: {} },
-      { type: 'pull_request', parameters: { required_approving_review_count: review } },
-    ],
-  });
-  const tag = {
-    target: 'tag' as const,
-    include: ['~ALL'],
-    rules: ['creation', 'update', 'deletion'].map((type) => ({ type, parameters: {} })),
-  };
-  const judge = (rulesets: RepositorySnapshot['rulesets']) =>
-    result(judgeByRules({ ...snapshot({}), rulesets }), 'repository-protection');
+  const rule = (type: string, parameters: Record<string, unknown> = {}) => ({ type, parameters });
+  const protectedRules = (review: number) => [
+    rule('deletion'),
+    rule('non_fast_forward'),
+    rule('pull_request', { required_approving_review_count: review }),
+  ];
+  const judge = (branchRules: RepositorySnapshot['branchRules']) =>
+    result(judgeByRules({ ...snapshot({}), branchRules }), 'repository-protection');
 
-  it('既定のブランチとタグの両方を守っていれば met', () => {
-    expect(judge({ readable: true, truncated: false, items: [branch(1), tag] })).toBe('met');
+  // 1 人で開発する作者が例外を置かずに満たせるよう、承認の人数は問わない (ADR 0020)。
+  it('PR の必須・強制 push の禁止・削除の禁止があれば、承認 0 でも 1 でも met', () => {
+    expect(judge({ readable: true, truncated: false, rules: protectedRules(0) })).toBe('met');
+    expect(judge({ readable: true, truncated: false, rules: protectedRules(1) })).toBe('met');
   });
 
-  // PR を必須にしないと、既定のブランチへ直接 push したコミットのタグが乗っ取りの兆候を通るため、満たしたとしない。
-  it('PR の承認を求めないブランチの ruleset では not_met', () => {
-    expect(judge({ readable: true, truncated: false, items: [branch(0), tag] })).toBe('not_met');
+  // GitHub が集約した規則を読むため、規則がどの ruleset にあるかは問わない。同じ種類が 2 つの ruleset から返っても満たす。
+  it('規則が別々の ruleset から集約されていても met', () => {
+    const rules = [rule('deletion'), rule('non_fast_forward'), rule('deletion'), rule('pull_request')];
+    expect(judge({ readable: true, truncated: false, rules })).toBe('met');
   });
 
-  // 既定のブランチの名前は入力に無いため、名前で指定した ruleset は既定のブランチの保護として数えない。
-  it('ブランチを名前で指定した ruleset は数えない', () => {
-    const named = { ...branch(1), include: ['refs/heads/main'] };
-    expect(judge({ readable: true, truncated: false, items: [named, tag] })).toBe('not_met');
+  it('3 つの規則のどれかが無ければ not_met で、足りない規則を示す', () => {
+    const findings = judgeByRules({
+      ...snapshot({}),
+      branchRules: { readable: true, truncated: false, rules: [rule('deletion'), rule('non_fast_forward')] },
+    });
+    expect(result(findings, 'repository-protection')).toBe('not_met');
+    expect(findings.find((f) => f.id === 'repository-protection')?.explanation).toContain(
+      'do not require a pull request before merging.',
+    );
+    expect(judge({ readable: true, truncated: false, rules: [rule('pull_request'), rule('deletion')] })).toBe(
+      'not_met',
+    );
+    expect(judge({ readable: true, truncated: false, rules: [rule('pull_request'), rule('non_fast_forward')] })).toBe(
+      'not_met',
+    );
+    expect(judge({ readable: true, truncated: false, rules: [] })).toBe('not_met');
   });
 
-  it('タグの ruleset が無ければ not_met、読めなければ unclear', () => {
-    expect(judge({ readable: true, truncated: false, items: [branch(1)] })).toBe('not_met');
+  it('規則を読めないか、上限まで返って 3 つがそろわなければ unclear', () => {
     expect(judge({ readable: false })).toBe('unclear');
     expect(judge(undefined)).toBe('unclear');
-    expect(judge({ readable: true, truncated: true, items: [branch(1)] })).toBe('unclear');
+    expect(judge({ readable: true, truncated: true, rules: [rule('deletion')] })).toBe('unclear');
+    expect(judge({ readable: true, truncated: true, rules: protectedRules(0) })).toBe('met');
   });
 });

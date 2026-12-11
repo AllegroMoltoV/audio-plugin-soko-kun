@@ -33,11 +33,9 @@ import { MAX_REVIEW_ATTEMPTS } from './status';
 // ルートのビルド系のファイル (docs/design/scanning.md の「定期処理で行う検査」の順序 5)。
 export const BUILD_FILES = ['CMakeLists.txt', 'Cargo.toml', 'vcpkg.json', '.gitmodules', 'meson.build'];
 const MAX_WORKFLOWS = 6;
-// ruleset の詳細を読む上限。
-const MAX_RULESET_DETAILS = 3;
 // レビューの入力の収集の外部呼び出しの上限。ファイルの一覧 1、ワークフロー 6、README の API 1、ビルド系のファイル 5、
-// CONTRIBUTING 1、PR テンプレート 1、ruleset の一覧 1 と詳細 MAX_RULESET_DETAILS の合計。
-export const REVIEW_FILES_COST = 1 + MAX_WORKFLOWS + 1 + BUILD_FILES.length + 1 + 1 + 1 + MAX_RULESET_DETAILS;
+// CONTRIBUTING 1、PR テンプレート 1、既定のブランチの名前を得るリポジトリの取得 1 と既定のブランチの規則 1 の合計。
+export const REVIEW_FILES_COST = 1 + MAX_WORKFLOWS + 1 + BUILD_FILES.length + 1 + 1 + 1 + 1;
 // 1 件の検査の外部呼び出しの上限。宣言ファイル 1、ライセンス 1、差分 1、差分が上限を超えたときの変更されたファイルの一覧 1、
 // 版のコミットの位置 1、レビューの入力の収集、LLM 1 の合計。通信の検出の結果は D1 から読むため数えない。
 export const RELEASE_CHECK_COST = 6 + REVIEW_FILES_COST;
@@ -283,11 +281,13 @@ export function docScanForReview(networkState: string, docHits: string | null): 
 export type CollectedFiles = RepositorySnapshot;
 
 // ファイルの一覧から、規則と LLM が読むファイルを決めて取得する。一覧に無いファイルは取得しない。
+// 既定のブランチの名前を呼び出し側が持っていれば defaultBranch に渡す。渡さなければリポジトリを取得して得る。
 export async function collectReviewFiles(
   github: GitHubClient,
   owner: string,
   repo: string,
   ref: string,
+  defaultBranch?: string,
 ): Promise<CollectedFiles> {
   const tree = await github.getTree(owner, repo, ref);
   // 一覧を得られないときは、ファイルの有無を判定できないものとして扱う。
@@ -342,15 +342,19 @@ export async function collectReviewFiles(
   const plan = reviewFilePlan(paths);
   for (const path of plan.fetch) await fetch(path);
   unreadFiles.push(...plan.skipped);
-  let rulesets: CollectedFiles['rulesets'];
+  let branchRules: CollectedFiles['branchRules'];
   try {
-    rulesets = { readable: true, ...(await github.getRulesets(owner, repo, MAX_RULESET_DETAILS)) };
+    const branch = defaultBranch ?? (await github.getRepo(owner, repo)).default_branch;
+    branchRules =
+      typeof branch === 'string' && branch !== ''
+        ? { readable: true, ...(await github.getBranchRules(owner, repo, branch)) }
+        : { readable: false };
   } catch (error) {
     if (error instanceof BudgetExceededError) throw error;
     if (error instanceof GitHubError && (error.kind === 'rate_limited' || error.kind === 'unavailable')) throw error;
-    rulesets = { readable: false };
+    branchRules = { readable: false };
   }
-  return { paths, truncated, files, unreadFiles, rulesets, readmePath, readmeUnread };
+  return { paths, truncated, files, unreadFiles, branchRules, readmePath, readmeUnread };
 }
 
 // 申告と、素材のライセンスの文書の有無の事実の行 (pricing-declaration の判定に使う)。

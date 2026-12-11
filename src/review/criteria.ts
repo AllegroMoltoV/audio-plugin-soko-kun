@@ -285,8 +285,8 @@ export const CRITERIA: Criterion[] = [
     id: 'repository-protection',
     kind: 'recommendation',
     judgedBy: 'rule',
-    title: 'The default branch and release tags are protected by rulesets',
-    fix: 'Add a branch ruleset for the default branch that blocks deletion and force pushes and requires a pull request with at least one approval, and a tag ruleset that restricts creating, updating, and deleting release tags to repository admins. If you develop alone, add the Repository admin role to the bypass list of the branch ruleset with "For pull requests only" (bypass_mode: pull_request), so that you can merge your own pull request without an approval while force pushes and deletion stay blocked. Do not use the default "Always allow", which also allows force pushes and deletion. The catalog cannot read bypass lists and does not check them.',
+    title: 'The default branch is protected by a ruleset',
+    fix: 'Add a ruleset for the default branch that requires a pull request before merging and blocks force pushes and deletion. The number of required approvals does not matter. If you develop alone, set the required approvals to 0 and add no bypass to this ruleset, so that you can merge your own pull requests without bypassing it. If you work with collaborators, also require approvals. The catalog reads the ruleset rules that GitHub applies to the default branch, so rules split across rulesets, rulesets that target the branch by its name, and organization rulesets all count. Classic branch protection rules are not counted, because their details cannot be read without admin access. This item does not stop someone who can open and merge pull requests with your account. Against that, the catalog relies on the listing conditions and on making suspicious releases wait for an administrator to confirm them. The catalog cannot read bypass lists and does not check them.',
   },
   {
     id: 'agent-editor-config',

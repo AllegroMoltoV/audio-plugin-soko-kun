@@ -129,7 +129,9 @@ export function releaseCheckHandlers() {
         ? HttpResponse.json({ status: 'behind', commits: [], files: [] })
         : missing(),
     ),
-    http.get(`${base}/rulesets`, () => HttpResponse.json([])),
+    // 既定のブランチの名前を得るリポジトリの取得と、既定のブランチの規則。規則は無いものとして返す。
+    http.get(base, () => HttpResponse.json({ default_branch: 'main' })),
+    http.get(`${base}/rules/branches/*`, () => HttpResponse.json([])),
   ];
 }
 
