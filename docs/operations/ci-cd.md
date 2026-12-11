@@ -214,7 +214,7 @@ npx wrangler tail --env production
 
 | 項目 | 設定 |
 | --- | --- |
-| ブランチ保護 | ruleset `main` で既定のブランチを保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`inspect-archive`・`actionlint`・`dependency-review`・`analyze` の成功を求める。依頼者の承認を得て `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す。手順は「main への直接の push」に記載する |
+| ブランチ保護 | ruleset `main` で既定のブランチを保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには `test`・`inspect-archive`・`actionlint`・`dependency-review`・`analyze` の成功を求める。承認の人数は 0 で、例外 (bypass) は置かない。作者に勧める設定 ([審査の基準](../design/review-criteria.md) の `repository-protection`) と同じで、マージは `gh pr merge <PR> --merge` で行い、`--admin` を使わない。依頼者の承認を得て `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す。手順は「main への直接の push」に記載する |
 | タグの保護 | ruleset `release-tags` で、すべてのタグの作成・更新・削除を管理者に限る |
 | Secret scanning | 有効にする |
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
