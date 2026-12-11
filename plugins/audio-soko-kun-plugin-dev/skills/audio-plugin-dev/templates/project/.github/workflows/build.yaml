@@ -1,5 +1,5 @@
-# Keep the name of this file. Audio Plugin Soko-kun records the workflow that signed the attestations of the first
-# listed release, and a release signed by a workflow with another path is held for an administrator.
+# Keep the name of this file. Audio Plugin Soko-kun records the workflow that signed the first release whose
+# attestations it verified, and a release signed by a workflow with another path fails the attestation check.
 name: Build
 
 on:

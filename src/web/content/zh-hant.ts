@@ -108,7 +108,7 @@ export const zhHant: Record<PageKey, PageContent> = {
       {
         heading: '使用 Claude Code 製作外掛',
         paragraphs: [
-          '如果使用 Claude Code 製作外掛，可以安裝一個技能。它彙整了本平台開發者製作 6 個音訊外掛時獲得的經驗，涵蓋規劃、以 clap-wrapper 從同一份程式碼建置 CLAP 與 VST 3 的專案範本、在 CI 中以 pluginval 與 clap-validator 進行驗證、在沒有顯示器的環境中測試 GUI、附建置來源證明的發行，以及在本平台上架。',
+          '如果使用 Claude Code 製作外掛，可以安裝一個技能。它介紹開發並發布音訊外掛的流程。',
           '請在終端機中執行以下指令進行安裝：',
           {
             code: 'claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\nclaude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun',

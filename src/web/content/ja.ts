@@ -108,7 +108,7 @@ export const ja: Record<PageKey, PageContent> = {
       {
         heading: 'Claude Code でプラグインを作る',
         paragraphs: [
-          'Claude Code でプラグインを作る場合は、このプラットフォームの開発者が 6 本のオーディオプラグインを作って得た知見をまとめたスキルを入れられます。企画、clap-wrapper で同じコードから CLAP と VST 3 をビルドするプロジェクトの雛形、CI での pluginval と clap-validator による検証、画面のない環境での GUI のテスト、ビルドの来歴の証明つきのリリース、このプラットフォームへの掲載を扱います。',
+          'Claude Code でプラグインを作る場合は、オーディオプラグインを開発し、公開するまでのプロセスを扱うスキルを入れられます。',
           'ターミナルで次を実行して入れてください:',
           {
             code: 'claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\nclaude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun',

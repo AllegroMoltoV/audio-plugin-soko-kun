@@ -9,7 +9,7 @@
     {
       "name": "audio-soko-kun-plugin-dev",
       "source": "./plugins/audio-soko-kun-plugin-dev",
-      "description": "A skill for building VST 3 and CLAP audio plugins with Claude Code and listing them on Audio Plugin Soko-kun"
+      "description": "The process of developing and publishing an audio plugin, from planning to a listing on Audio Plugin Soko-kun"
     }
   ]
 }

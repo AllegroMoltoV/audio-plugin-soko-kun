@@ -38,7 +38,7 @@ If you registered the old URL `https://audio-soko-kun.allegromoltov.jp/mcp`, rem
 
 Searching and viewing details work without signing in. To register a repository you administer, sign in with GitHub first: run `/mcp` in Claude Code, or `codex mcp login audio-plugin-soko-kun` in Codex. Then ask, for example, "Register the audio plugin in this GitHub repository". New releases are picked up automatically. Authors can ask, for example, "Check whether my plugin meets the listing conditions" before a release, and "Is the new release of my plugin listed?" after it.
 
-Authors who build plugins with Claude Code can install the skill `audio-plugin-dev`. It guides planning, a CLAP-first project template, validation in CI, releases with build provenance attestations, and listing on this service. The plugin also registers the MCP server above.
+Authors who build plugins with Claude Code can install the skill `audio-plugin-dev`. It describes the process of developing and publishing an audio plugin. The plugin also registers the MCP server above.
 
 ```sh
 claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun
@@ -136,7 +136,7 @@ codex mcp add audio-plugin-soko-kun --url https://audio-soko-kun.a11v.dev/mcp
 
 検索と詳細の取得は、サインインなしで使えます。自分が管理するリポジトリを登録するときは、先に GitHub でサインインします。Claude Code では `/mcp` を、Codex では `codex mcp login audio-plugin-soko-kun` を実行します。そのうえで「この GitHub リポジトリのオーディオプラグインを登録して」のように話しかけます。新しいリリースは自動で取り込みます。作者は、リリースの前に「このプラグインの掲載の条件を確かめて」、リリースのあとに「新しい版の掲載の状況を確かめて」のように話しかけて確かめられます。
 
-Claude Code でプラグインを作る作者は、スキル `audio-plugin-dev` を入れられます。企画、CLAP を先に書くプロジェクトの雛形、CI での検証、ビルドの来歴の証明つきのリリース、本サービスへの掲載を案内します。このプラグインは、上の MCP サーバーも登録します。
+Claude Code でプラグインを作る作者は、スキル `audio-plugin-dev` を入れられます。オーディオプラグインを開発し、公開するまでのプロセスを扱います。このプラグインは、上の MCP サーバーも登録します。
 
 ```sh
 claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun
@@ -154,6 +154,10 @@ claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun
 MIT License です。[LICENSE](LICENSE) を参照してください。VST Compatible ロゴの画像 (`docs/images/VST_Compatible_Logo_Steinberg*.png` と、その複製の `public/images/vst-compatible*.png`) は Steinberg Media Technologies GmbH の商標で、MIT License の対象外です。
 
 ## 更新履歴
+
+### 0.1.51 (2026-12-12)
+
+- 作者向けのスキル `audio-plugin-dev` を、各段階の終わりに成り立つ状態を審査の ID とともに書く形に書き直しました (スキル 1.0.11)。条件の中身と直し方は審査の基準と確認のモードに任せ、分量は前の 14% になりました。サイトの 7 言語の案内、llms.txt、スキルの説明を、オーディオプラグインを開発し、公開するまでのプロセスを扱うスキル、という説明に合わせました。配信プラグイン倉庫くんの 0.3.29 と同じ趣旨です。
 
 ### 0.1.50 (2026-12-11)
 
