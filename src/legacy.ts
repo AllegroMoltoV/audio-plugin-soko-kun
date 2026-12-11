@@ -5,7 +5,7 @@ import type { Env } from './env';
 // 旧い URL の /mcp から転送されてきた要求の印。MCP の応答に、接続先の移行の案内を足すために使う。
 export const MOVED_FROM_PARAM = 'moved_from';
 
-// 検証のワークフローが curl -fsS で送り、転送を追わない受け口。転送せずに処理する。
+// 検証のワークフローは転送を追わず、転送を受けると失敗する受け口。転送せずに処理する。
 const NO_REDIRECT_PREFIXES = ['/internal/checks/', '/internal/macos-checks/'];
 
 function legacyHosts(env: Env): string[] {
@@ -22,7 +22,7 @@ export function legacyRedirect(request: Request, env: Env): Response | null {
   if (!hosts.includes(url.host.toLowerCase())) return null;
   // ORIGIN 自身のホストは転送しない。LEGACY_HOSTS と ORIGIN の設定を取り違えたときに、転送が無限に回らないようにするため。
   if (url.host.toLowerCase() === new URL(env.ORIGIN).host.toLowerCase()) return null;
-  // 検証のワークフローは curl -fsS で送り、転送を追わない。旧い URL のままでも結果を失わないよう、転送せずに処理する。
+  // 検証のワークフローは転送を追わず、転送を受けると失敗する。旧い URL のままでも結果を届けられるよう、転送せずに処理する。
   if (NO_REDIRECT_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return null;
   // 転送先は ORIGIN に固定し、パスとクエリだけを移す。パスを URL として解釈させると、//evil.example のようなパスで外へ飛ばせるため。
   const target = new URL(env.ORIGIN);

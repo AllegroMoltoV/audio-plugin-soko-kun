@@ -48,7 +48,14 @@ jobs:
           mkdir -p "${out}"
           token=$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=audio-soko-kun" | jq -r '.value')
-          curl -fsS -H "Authorization: Bearer ${token}" "${SOKO_KUN_ORIGIN}/internal/checks/pending" > "${out}/pending.json"
+          # 状態コードを 200 と照合する。curl -f は 400 以上だけを失敗にするため、受け口が転送 (3xx) を返すと空の一覧を
+          # 受け取ったまま成功し、空の一覧で scan と report が走るため。
+          status=$(curl -sS -o "${out}/pending.json" -w '%{http_code}' -H "Authorization: Bearer ${token}" \
+            "${SOKO_KUN_ORIGIN}/internal/checks/pending")
+          if [ "${status}" != '200' ]; then
+            echo "the pending list request returned HTTP ${status}" >&2
+            exit 1
+          fi
           count=$(jq '.assets | length' "${out}/pending.json")
           releases=$(jq '(.releases // []) | length' "${out}/pending.json")
           echo "pending: ${count} assets, ${releases} releases for the network scan"
@@ -324,6 +331,14 @@ jobs:
           fi
           token=$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=audio-soko-kun" | jq -r '.value')
-          printf '%s' "${BODY_0}" "${BODY_1}" "${BODY_2}" "${BODY_3}" "${BODY_4}" "${BODY_5}" "${BODY_6}" "${BODY_7}" \
-            | curl -fsS -X POST -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
-              --data-binary @- "${SOKO_KUN_ORIGIN}/internal/checks/results"
+          # 状態コードを 200 と照合する。curl -f は 400 以上だけを失敗にするため、受け口が転送 (3xx) を返すと、
+          # その回の結果が受け口に届かないまま成功するため。
+          status=$(printf '%s' "${BODY_0}" "${BODY_1}" "${BODY_2}" "${BODY_3}" "${BODY_4}" "${BODY_5}" "${BODY_6}" "${BODY_7}" \
+            | curl -sS -o response.txt -w '%{http_code}' -X POST -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
+              --data-binary @- "${SOKO_KUN_ORIGIN}/internal/checks/results")
+          cat response.txt
+          echo
+          if [ "${status}" != '200' ]; then
+            echo "the results request returned HTTP ${status}" >&2
+            exit 1
+          fi

@@ -49,7 +49,14 @@ jobs:
           mkdir -p "${out}"
           token=$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=audio-soko-kun" | jq -r '.value')
-          curl -fsS -H "Authorization: Bearer ${token}" "${SOKO_KUN_ORIGIN}/internal/macos-checks/pending" > "${out}/pending.json"
+          # 状態コードを 200 と照合する。curl -f は 400 以上だけを失敗にするため、受け口が転送 (3xx) を返すと空の一覧を
+          # 受け取ったまま成功し、空の一覧で judge と report が走るため。
+          status=$(curl -sS -o "${out}/pending.json" -w '%{http_code}' -H "Authorization: Bearer ${token}" \
+            "${SOKO_KUN_ORIGIN}/internal/macos-checks/pending")
+          if [ "${status}" != '200' ]; then
+            echo "the pending list request returned HTTP ${status}" >&2
+            exit 1
+          fi
           count=$(jq '.assets | length' "${out}/pending.json")
           echo "pending: ${count} assets"
           if [ "${count}" -eq 0 ]; then has_work=false; else has_work=true; fi
@@ -222,6 +229,14 @@ jobs:
           fi
           token=$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=audio-soko-kun" | jq -r '.value')
-          printf '%s' "${BODY}" \
-            | curl -fsS -X POST -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
-              --data-binary @- "${SOKO_KUN_ORIGIN}/internal/macos-checks/results"
+          # 状態コードを 200 と照合する。curl -f は 400 以上だけを失敗にするため、受け口が転送 (3xx) を返すと、
+          # その回の結果が受け口に届かないまま成功するため。
+          status=$(printf '%s' "${BODY}" \
+            | curl -sS -o response.txt -w '%{http_code}' -X POST -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
+              --data-binary @- "${SOKO_KUN_ORIGIN}/internal/macos-checks/results")
+          cat response.txt
+          echo
+          if [ "${status}" != '200' ]; then
+            echo "the results request returned HTTP ${status}" >&2
+            exit 1
+          fi
