@@ -208,6 +208,91 @@ class ScanNetworkTest(unittest.TestCase):
         hits = [(hit["line"], hit["api"], hit["file"].endswith("/deep.cpp")) for hit in result["hits"]]
         self.assertEqual(hits, [(1, "libcurl", True)])
 
+    def run_raw(self, args: list, cwd: str, env: dict) -> subprocess.CompletedProcess:
+        return subprocess.run(args, cwd=cwd, env=env, check=False, capture_output=True, text=True, encoding="utf-8")
+
+    def apis_of(self, result: subprocess.CompletedProcess) -> list:
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return [(hit["file"], hit["line"], hit["api"]) for hit in json.loads(result.stdout)["hits"]]
+
+    # grep が失敗 (終了コード 2 以上) したときに、当たり 0 件の成功として通さず、スクリプトが失敗すること。
+    # verify.yaml は終了コードを捨て、標準出力を JSON として読めた版を done にするため、標準出力が空であることも確かめる。
+    # PATH の先頭に置いた代役の grep で、FAIL_ON と同じ引数を含む呼び出しだけを失敗させる。
+    # 本物の grep のパスは、スクリプトを動かす bash から得る。Windows の Git Bash では Python と bash で PATH の見え方が違う。
+    def expect_grep_failure(self, fail_on: str, message: str) -> None:
+        real_grep = subprocess.run(
+            [BASH, "-c", "command -v grep"], check=True, capture_output=True, text=True, encoding="utf-8"
+        ).stdout.strip()
+        with tempfile.TemporaryDirectory() as root:
+            shim_dir = os.path.join(root, "shim")
+            source = os.path.join(root, "src")
+            os.mkdir(shim_dir)
+            write(source, "a.cpp", "curl_easy_init();\n")
+            shim = os.path.join(shim_dir, "grep")
+            # Linux の bash は実行権限の無いファイルを PATH の検索で飛ばすため、権限を付ける。改行は LF にする。
+            with open(shim, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(
+                    "#!/usr/bin/env bash\n"
+                    'for arg in "$@"; do\n'
+                    '  if [ "${arg}" = "${FAIL_ON}" ]; then\n'
+                    '    echo "grep: simulated failure" >&2\n'
+                    "    exit 2\n"
+                    "  fi\n"
+                    "done\n"
+                    f'exec "{real_grep}" "$@"\n'
+                )
+            os.chmod(shim, 0o755)
+            env = dict(os.environ, FAIL_ON=fail_on, PATH=shim_dir.replace(os.sep, "/") + os.pathsep + os.environ["PATH"])
+            result = self.run_raw([BASH, SCRIPT.replace(os.sep, "/"), source.replace(os.sep, "/")], root, env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(message, result.stderr)
+
+    def test_candidate_grep_failure_fails_the_script(self):
+        self.expect_grep_failure("-rlIEZ", "grep failed while listing candidates (exit 2)")
+
+    def test_match_grep_failure_fails_the_script(self):
+        self.expect_grep_failure("-nHIEZ", "grep failed while matching")
+
+    # 引数が空のとき、現在のディレクトリを探さず、スクリプト自身の検査で失敗すること。bash 5.2 以前の cd "" は何もせずに成功し、
+    # bash 5.3 の cd は空の引数を失敗にする。bash 5.3 でも検査を外したことを検出できるよう、検査の文を確かめる。
+    def test_empty_argument_fails_the_script(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "a.cpp", "curl_easy_init();\n")
+            result = self.run_raw([BASH, SCRIPT.replace(os.sep, "/"), ""], root, dict(os.environ))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("the source directory is empty", result.stderr)
+
+    # TMPDIR が相対パスのとき。作業ディレクトリが相対パスのままだと、探すディレクトリへ移った後に候補を書き出せず、当たり 0 件の成功になる。
+    # Windows の Git Bash は、Windows のプロセスから受け取った TMPDIR を起動時に絶対パスへ変換するため、bash の中で設定する。
+    def test_relative_tmpdir_is_still_scanned(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.mkdir(os.path.join(root, "relative-tmp"))
+            write(root, "src/a.cpp", "curl_easy_init();\n")
+            source = os.path.join(root, "src").replace(os.sep, "/")
+            result = self.run_raw(
+                [BASH, "-c", 'TMPDIR=relative-tmp exec bash "$0" "$1"', SCRIPT.replace(os.sep, "/"), source],
+                root,
+                dict(os.environ),
+            )
+        self.assertEqual(self.apis_of(result), [("a.cpp", 1, "libcurl")])
+
+    # CDPATH が export されていて、引数が相対パスのとき。cd が CDPATH の先の同じ名前のディレクトリへ移ると、別のソースを探し、
+    # 移った先を標準出力に書いて JSON を壊す。
+    def test_cdpath_does_not_redirect_the_source(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "src/a.cpp", "curl_easy_init();\n")
+            write(root, "decoy/src/decoy.cpp", "WinHttpOpen();\n")
+            # Windows の Git Bash は、環境変数で受け取った CDPATH の C:/ を POSIX のパスへ変換せず、区切りの : で割ってしまう。
+            # bash の中で pwd から組み立てると、どの環境でも CDPATH が有効になる。
+            result = self.run_raw(
+                [BASH, "-c", 'CDPATH="$(pwd)/decoy" exec bash "$0" src', SCRIPT.replace(os.sep, "/")],
+                root,
+                dict(os.environ),
+            )
+        self.assertEqual(self.apis_of(result), [("a.cpp", 1, "libcurl")])
+
     # 受け口は知らない名前の当たりを捨てるため、スクリプトのパターンの名前は network.ts の一覧と一致しなければならない。
     def test_pattern_names_match_network_ts(self):
         with open(SCRIPT, encoding="utf-8") as handle:
