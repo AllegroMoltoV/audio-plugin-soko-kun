@@ -108,7 +108,7 @@ export const es419: Record<PageKey, PageContent> = {
       {
         heading: 'Crea tu plugin con Claude Code',
         paragraphs: [
-          'Si creas tu plugin con Claude Code, puedes instalar una skill que reúne lo que el desarrollador de esta plataforma aprendió al crear seis plugins de audio. Cubre la planificación, una plantilla de proyecto que compila CLAP y VST 3 desde el mismo código con clap-wrapper, la validación con pluginval y clap-validator en CI, las pruebas de una GUI sin pantalla, las versiones con atestaciones de procedencia de compilación y la inclusión en esta plataforma.',
+          'Si creas tu plugin con Claude Code, puedes instalar una skill que describe el proceso de desarrollar y publicar un plugin de audio.',
           'Instálala ejecutando lo siguiente en una terminal:',
           {
             code: 'claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\nclaude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun',

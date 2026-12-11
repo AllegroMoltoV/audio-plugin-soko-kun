@@ -108,7 +108,7 @@ export const zhHans: Record<PageKey, PageContent> = {
       {
         heading: '使用 Claude Code 制作插件',
         paragraphs: [
-          '如果使用 Claude Code 制作插件，可以安装一个技能。它汇集了本平台开发者制作 6 个音频插件时获得的经验，涵盖规划、用 clap-wrapper 从同一份代码构建 CLAP 和 VST 3 的项目模板、在 CI 中用 pluginval 和 clap-validator 进行验证、在无显示器的环境中测试 GUI、带构建来源证明的发布，以及在本平台上架。',
+          '如果使用 Claude Code 制作插件，可以安装一个技能。它介绍开发并发布音频插件的流程。',
           '请在终端中运行以下命令进行安装：',
           {
             code: 'claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\nclaude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun',

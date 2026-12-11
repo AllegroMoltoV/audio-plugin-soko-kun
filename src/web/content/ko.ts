@@ -108,7 +108,7 @@ export const ko: Record<PageKey, PageContent> = {
       {
         heading: 'Claude Code로 플러그인 만들기',
         paragraphs: [
-          'Claude Code로 플러그인을 만든다면, 이 플랫폼의 개발자가 오디오 플러그인 6개를 만들며 얻은 지식을 모은 스킬을 설치할 수 있습니다. 기획, clap-wrapper로 같은 코드에서 CLAP과 VST 3를 빌드하는 프로젝트 템플릿, CI에서 pluginval과 clap-validator로 하는 검증, 화면이 없는 환경에서의 GUI 테스트, 빌드 출처 증명이 포함된 릴리스, 이 플랫폼 게재까지 다룹니다.',
+          'Claude Code로 플러그인을 만든다면, 오디오 플러그인을 개발하고 공개하기까지의 과정을 다루는 스킬을 설치할 수 있습니다.',
           '터미널에서 다음을 실행해 설치하세요:',
           {
             code: 'claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\nclaude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun',

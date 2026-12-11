@@ -163,7 +163,7 @@ app.get('/llms.txt', (c) => {
 
 ## Build and publish an audio plugin with AI
 
-- Install the Claude Code skill that guides planning, a project template that builds the supported plugin formats from one codebase, validation in CI, testing a GUI without a display, releases with build provenance attestations, and listing: \`claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\` then \`claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun\`
+- Install the Claude Code skill that describes the process of developing and publishing an audio plugin: \`claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\` then \`claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun\`
 - The supported plugin formats are listed in the [listing policy](${origin}/policy?lang=en).
 - When a plugin is listed, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Paid-only distributions without public source are not listed.
 
