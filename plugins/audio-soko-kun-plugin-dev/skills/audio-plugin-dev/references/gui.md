@@ -23,7 +23,7 @@ One published plugin used Visage (MIT, https://github.com/VitalAudio/visage), a 
 
 VSTGUI (BSD-3) draws with cairo on the CPU on Linux, which avoids GPU questions in CI, but needs many system packages and runs at the 30 ms timer period on Linux.
 
-Check the choice with a small prototype that opens the window under pluginval in CI on both systems before writing the real GUI.
+Check the choice with a small prototype that opens the window under pluginval in CI on both systems before writing the real GUI. Running it in CI needs a push and a pull request, each with the author's approval.
 
 ## Testing a GUI in four layers
 
@@ -40,7 +40,7 @@ Existing validators only open and close the window. pluginval opens the editor, 
 
 - Advance the display state by the number of input samples, not by time. Then the same input always gives the same picture, and the test does not depend on how fast the machine is.
 - Pass the same drawing function to the window and to the test, so the test checks the pixels the user sees.
-- Generate the golden image on a CI runner and commit it. Different renderers differ at the edges of antialiased lines. In one plugin, a 640 × 320 image differed in 22 pixels between the Windows and Linux runners and in 323 pixels against a local GPU, by at most one level per channel. A tolerance of a few levels per channel and a small share of differing pixels absorbed this.
+- Generate the golden image on a CI runner and commit it. Push and open pull requests for this with the author's approval. Different renderers differ at the edges of antialiased lines. In one plugin, a 640 × 320 image differed in 22 pixels between the Windows and Linux runners and in 323 pixels against a local GPU, by at most one level per channel. A tolerance of a few levels per channel and a small share of differing pixels absorbed this.
 - Draw two deliberately broken pictures in the test (a peak at the wrong place, a missing curve) and check that they fail the comparison. This proves the tolerance is not so loose that it accepts anything.
 - On Linux, select lavapipe explicitly with `VK_DRIVER_FILES` set to its manifest. Look the manifest up with `dpkg -L mesa-vulkan-drivers`, because its file name changed between Mesa versions. An empty `VK_DRIVER_FILES` hides every driver. Record the selected device with `vulkaninfo --summary`.
 

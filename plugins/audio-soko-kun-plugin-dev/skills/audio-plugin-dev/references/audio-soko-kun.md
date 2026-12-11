@@ -82,7 +82,7 @@ New releases are picked up without a new submission. Call `list_my_plugins` with
 | `checking` | Checks or review not finished | Call again at each `checkAgainAfter`, and tell the author as soon as the state changes |
 | `held` | Waiting for an administrator | Nothing is required. To explain an intended change, open the issue linked in the blocker with the author's approval |
 | `rejected` | A listing condition failed | Fix the blockers and publish a new release |
-| `suspended` | Stopped by an administrator, or malware detected | Read the blockers and contact the administrator |
+| `suspended` | Stopped by an administrator, or malware detected | Read the blockers. To contact the administrator, open the issue linked in the blocker with the author's approval |
 
 `notices` on a plugin and on each version do not stop listing. `declarations_missing` means the listed version has none of the four declarations; the other notices name a declaration with a wrong value. Suggest their fixes to the author with the next release.
 

@@ -63,12 +63,12 @@ After you write a test, break the code it guards (remove the smoothing, swap a s
 
 | Stage | Reference | External operations |
 | --- | --- | --- |
-| 1. Plan the plugin and choose its name | [planning.md](references/planning.md) | None |
+| 1. Plan the plugin and choose its name | [planning.md](references/planning.md) | Push and pull requests, when a prototype is checked in CI |
 | 2. Set up the project and the repository | [project-setup.md](references/project-setup.md) | Repository creation, settings, rulesets, push, pull requests and merges |
 | 3. Implement the plugin | [implementation.md](references/implementation.md) | None |
-| 4. Add a GUI (optional) | [gui.md](references/gui.md) | None |
+| 4. Add a GUI (optional) | [gui.md](references/gui.md) | Push, pull requests |
 | 5. Test in CI on Windows and Linux | [ci-tests.md](references/ci-tests.md) | Push, pull requests, workflow re-runs |
-| 6. Release with attestations | [release.md](references/release.md) | Tag, release, workflow re-runs |
+| 6. Release with attestations | [release.md](references/release.md) | Push, pull requests and merges, tag, release, workflow re-runs |
 | 7. List on Audio Plugin Soko-kun and check the listing | [audio-soko-kun.md](references/audio-soko-kun.md) | `submit_plugin`, issues, the repository description |
 
 Read the reference file of the stage you are in. Do not start the next stage until the author agrees that the current stage is complete.
