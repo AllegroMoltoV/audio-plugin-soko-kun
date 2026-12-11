@@ -80,7 +80,7 @@ New releases are picked up without a new submission. Call `list_my_plugins` with
 | --- | --- | --- |
 | `listed` | Listed | Nothing |
 | `checking` | Checks or review not finished | Call again at each `checkAgainAfter`, and tell the author as soon as the state changes |
-| `held` | Waiting for an administrator | Nothing is required. To explain an intended change, open the issue linked in the blocker |
+| `held` | Waiting for an administrator | Nothing is required. To explain an intended change, open the issue linked in the blocker with the author's approval |
 | `rejected` | A listing condition failed | Fix the blockers and publish a new release |
 | `suspended` | Stopped by an administrator, or malware detected | Read the blockers and contact the administrator |
 
@@ -107,7 +107,7 @@ These rules read every changed file, including agent and editor settings such as
 
 ## Confirm the listing
 
-`get_plugin` returns `status` and `detailUrl`. Open `detailUrl` and check that the logo, the description image, and the summary appear. The summary comes from the GitHub repository description; keep it current, because the catalog follows it.
+`get_plugin` returns `status` and `detailUrl`. Open `detailUrl` and check that the logo, the description image, and the summary appear. The summary comes from the GitHub repository description; keep it current with the author's approval, because the catalog follows it.
 
 ## Renaming or transferring the repository
 
