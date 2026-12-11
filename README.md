@@ -71,7 +71,7 @@ The listing conditions, the security policy, and how to report a problem are on 
 
 ### AI disclosure
 
-Anthropic Claude Code was used for almost the entire development of this service, including research, source code, Cloudflare and GitHub configuration, tests, and documentation. The source code was derived from Plugin Soko-kun, which was also developed with Claude Code. The seed plugin simple-pitchshift-audio was also written with Claude Code, and the author checked it in a DAW. The author decided the requirements and design policies, reviewed the web pages and documents, and approved each deployment and external operation one by one. The author did not perform a rigorous line-by-line human review of the source code.
+This service was developed with Anthropic Claude Code in almost every step. The same applies to Plugin Soko-kun, on which it is based, and to the seed plugin simple-pitchshift-audio. The author decided the requirements and design policies and checked the web pages, documents, and plugin behavior. Each change is merged after review by a separate Claude Code agent.
 
 ### License
 
@@ -147,7 +147,7 @@ claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun
 
 ### AI 利用開示
 
-本サービスの開発では、調査、ソースコード、Cloudflare と GitHub の設定、テスト、文書を含むほぼすべての工程で Anthropic Claude Code を使用しました。ソースコードは、同じく Claude Code で開発した配信プラグイン倉庫くんをもとにしています。シードのプラグイン simple-pitchshift-audio も Claude Code で書き、作者が DAW で動作を確認しました。要件と設計の方針は作者が決めました。作者は Web の画面と文書を確認し、配備と外部への操作を 1 回ずつ承認しました。ソースコードを 1 行ずつ読む厳密な人間のレビューは行っていません。
+本サービスは、ほぼすべての工程で Anthropic Claude Code を使って開発しました。もとにした配信プラグイン倉庫くんと、シードのプラグイン simple-pitchshift-audio も同じです。作者は要件と設計の方針を決め、Web の画面・文書・プラグインの動作を確認しました。変更は、別の Claude Code のエージェントのレビューを経て取り込みます。
 
 ### ライセンス
 
