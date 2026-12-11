@@ -90,20 +90,33 @@ LOG_ARGS = 'n=$(ls "${STUB_LOG}" | wc -l); printf \'%s\\0\' "$@" > "${STUB_LOG}/
 
 STUBS = {
     "curl": """
-out=""; data=""; url=""
+out=""; data=""; url=""; write_out=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out="$2"; shift 2 ;;
+    -w) write_out="$2"; shift 2 ;;
     --data|--data-binary) data="$2"; shift 2 ;;
     -H|-X|--max-filesize) shift 2 ;;
     -*) shift ;;
     *) url="$1"; shift ;;
   esac
 done
+# 受け口の経路の応答の状態コード。200 以外は、本文の無い転送と同じ形にする。
+status="${STUB_STATUS:-200}"
 case "${url}" in
   *audience=*) echo '{"value":"oidc-token"}' ;;
-  */pending) cat "${STUB_PENDING}" ;;
-  */results) if [ "${data}" = "@-" ]; then cat > "${STUB_POSTED}"; else cp "${data#@}" "${STUB_POSTED}"; fi ;;
+  */pending)
+    if [ -z "${write_out}" ]; then cat "${STUB_PENDING}"
+    else
+      if [ "${status}" = 200 ]; then cp "${STUB_PENDING}" "${out}"; else : > "${out}"; fi
+      printf '%s' "${status}"
+    fi ;;
+  */results)
+    if [ "${data}" = "@-" ]; then cat > "${STUB_POSTED}"; else cp "${data#@}" "${STUB_POSTED}"; fi
+    if [ -n "${write_out}" ]; then
+      if [ "${status}" = 200 ]; then echo '{"updated":1}' > "${out}"; else : > "${out}"; fi
+      printf '%s' "${status}"
+    fi ;;
   *) cp "${STUB_ASSET}" "${out}" ;;
 esac
 """,
@@ -501,6 +514,28 @@ class WorkflowStepTest(unittest.TestCase):
         self.assertEqual(self.calls("codesign"), [])
 
     # --- 両方 ---
+
+    def test_w20_non_200_from_the_endpoint_fails_prepare_and_report(self):
+        """受け口が本文の無い 308 を返すと、prepare と report は失敗する。prepare は has_work を書かない (W20)。"""
+        pending = {"assets": [], "releases": []}
+        pending_path = os.path.join(self.root, "pending-input.json")
+        with open(pending_path, "w", encoding="utf-8") as f:
+            json.dump(pending, f)
+        for kind, body_env in (("verify", {f"BODY_{k}": "{}" if k == 0 else "" for k in range(8)}),
+                               ("macos", {"BODY": "{}"})):
+            cfg = PIPELINES[kind]
+            with self.subTest(workflow=cfg["workflow"], step="prepare"):
+                output = os.path.join(self.root, f"output-{kind}-prepare.txt")
+                proc = self.exec_step(cfg["workflow"], cfg["prepare"], f"{kind}-prepare", pending_path, None, True,
+                                      {"STUB_STATUS": "308"})
+                self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn("HTTP 308", proc.stderr)
+                self.assertNotIn("has_work", read_outputs(output))
+            with self.subTest(workflow=cfg["workflow"], step="report"):
+                proc = self.exec_step(cfg["workflow"], cfg["report"], f"{kind}-report", pending_path, None, True,
+                                      {**body_env, "STUB_STATUS": "308"})
+                self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn("HTTP 308", proc.stderr)
 
     def test_scan_and_judge_fail_when_id_token_variables_exist(self):
         """権限の付け間違いで第三者のデータを処理する job が OIDC のトークンを取れる状態なら、最初のステップで失敗する。"""
