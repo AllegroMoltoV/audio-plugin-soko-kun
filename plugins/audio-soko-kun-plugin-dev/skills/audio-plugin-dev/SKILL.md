@@ -29,13 +29,17 @@ Get the author's explicit approval in the conversation before each of these oper
 
 - Creating a GitHub repository, or making a private repository public
 - `git push` to any branch, and pushing tags
+- Opening a pull request
 - Merging a pull request, including a merge with `gh pr merge --admin`
+- Re-running or manually starting a GitHub Actions workflow run (`gh run rerun`, `gh workflow run`)
 - Creating, changing, or deleting a branch or tag ruleset
 - Creating, publishing, or deleting a GitHub release, and deleting tags or release assets
 - Changing repository settings, such as turning on immutable releases, or the repository description
 - Registering the plugin on Audio Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and let the author run it or allow it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work.
+This list gives examples. Every other write to GitHub, Audio Plugin Soko-kun, or another external service, such as opening an issue in another repository or editing published release notes, also needs the author's approval.
+
+Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and let the author run it or allow it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/project-setup.md](references/project-setup.md#create-the-repository-in-this-order)). To move an existing ruleset that requires an approval to that setting, follow the steps at the end of the same section.
 
 Read-only operations need no approval: `gh api` GET requests, `gh run list`, `gh release view`, `get_plugin`, `search_plugins`, `list_my_plugins`, and `submit_plugin` in `check` mode.
 
@@ -59,13 +63,13 @@ After you write a test, break the code it guards (remove the smoothing, swap a s
 
 | Stage | Reference | External operations |
 | --- | --- | --- |
-| 1. Plan the plugin and choose its name | [planning.md](references/planning.md) | None |
-| 2. Set up the project and the repository | [project-setup.md](references/project-setup.md) | Repository creation, settings, rulesets, push |
+| 1. Plan the plugin and choose its name | [planning.md](references/planning.md) | Push and pull requests, when a prototype is checked in CI |
+| 2. Set up the project and the repository | [project-setup.md](references/project-setup.md) | Repository creation, settings, rulesets, push, pull requests and merges |
 | 3. Implement the plugin | [implementation.md](references/implementation.md) | None |
-| 4. Add a GUI (optional) | [gui.md](references/gui.md) | None |
-| 5. Test in CI on Windows and Linux | [ci-tests.md](references/ci-tests.md) | Push |
-| 6. Release with attestations | [release.md](references/release.md) | Tag, release |
-| 7. List on Audio Plugin Soko-kun and check the listing | [audio-soko-kun.md](references/audio-soko-kun.md) | `submit_plugin` |
+| 4. Add a GUI (optional) | [gui.md](references/gui.md) | Push, pull requests |
+| 5. Test in CI on Windows and Linux | [ci-tests.md](references/ci-tests.md) | Push, pull requests, workflow re-runs |
+| 6. Release with attestations | [release.md](references/release.md) | Push, pull requests and merges, tag, release, workflow re-runs |
+| 7. List on Audio Plugin Soko-kun and check the listing | [audio-soko-kun.md](references/audio-soko-kun.md) | `submit_plugin`, issues, the repository description |
 
 Read the reference file of the stage you are in. Do not start the next stage until the author agrees that the current stage is complete.
 
