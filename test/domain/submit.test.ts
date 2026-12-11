@@ -377,6 +377,7 @@ describe('checkPlugin (確認のモード)', () => {
   // 既定のブランチの名前は / などを含みうる。名前を API のパスに使うと、確認のモードが結果を返さず内部エラーになる。
   it('既定のブランチの名前に / を含むリポジトリでも、HEAD で読んで結果を返す', async () => {
     const refs: string[] = [];
+    const rulePaths: string[] = [];
     network.use(...githubHandlers({ release: 'none', defaultBranch: 'release/1.x' }), ...releaseCheckHandlers());
     network.use(
       http.get(`https://api.github.com/repos/${OWNER}/${REPO}/contents/.audio-soko-kun/config.json`, ({ request }) => {
@@ -387,9 +388,15 @@ describe('checkPlugin (確認のモード)', () => {
         refs.push(`tree:${params.ref}`);
         return HttpResponse.json({ tree: [], truncated: false });
       }),
+      http.get(`https://api.github.com/repos/${OWNER}/${REPO}/rules/branches/*`, ({ request }) => {
+        rulePaths.push(new URL(request.url).pathname);
+        return HttpResponse.json([]);
+      }),
     );
     const result = (await checkPlugin(env, submitter, url)) as { mode?: string; config: { result: string } };
     expect(result).toMatchObject({ mode: 'check', config: { result: 'missing' } });
     expect(refs).toEqual(['config:HEAD', 'tree:HEAD']);
+    // 規則の API は HEAD を既定のブランチとして解決せず、空の配列を返す。名前を渡さないと全件が黙って not_met になる。
+    expect(rulePaths).toEqual([`/repos/${OWNER}/${REPO}/rules/branches/release/1.x`]);
   });
 });

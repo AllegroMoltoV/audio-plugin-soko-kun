@@ -111,7 +111,7 @@ LLM には、この事実と差分の先頭の 24,000 文字を渡します。LL
 
 ## 審査の基準
 
-入力は、新しい版のタグの時点の `.github/workflows/` のワークフロー、ルートのビルド系のファイル、README、CONTRIBUTING、プルリクエストのテンプレート、リポジトリの有効な ruleset と、乗っ取りの兆候の判定に使った差分です。取得するファイルの一覧と上限は [検査と同期](scanning.md) に記載しています。
+入力は、新しい版のタグの時点の `.github/workflows/` のワークフロー、ルートのビルド系のファイル、README、CONTRIBUTING、プルリクエストのテンプレート、既定のブランチに適用される有効な規則と、乗っ取りの兆候の判定に使った差分です。取得するファイルの一覧と上限は [検査と同期](scanning.md) に記載しています。
 
 `user-data-handling` には、新しい版のソースのコードから検出した通信の API の使用を事実として渡します。事実の中身は、当たったファイル・行・API の名前・行の文字列です。検出は GitHub Actions で行い、ソースは実行もビルドもしません。規則は [検査と同期](scanning.md) の「通信の検出」に記載しています。確認のモードと、検出の結果が届かないまま期限を過ぎた版では、検出していないことを伝えます。
 
@@ -157,7 +157,7 @@ LLM には、この事実と差分の先頭の 24,000 文字を渡します。LL
 | `cpu-compatibility` | AVX2 などの命令を無条件に必須にしない | ルール | Qiita の記事「たった３ヶ月で OBS のプラグインを開発し 1.5 万ダウンロードを達成できました！」 |
 | `dll-footprint` | 同梱する共有ライブラリを減らし、同じ DAW のプロセスに読み込まれるほかのプラグインとの競合を避ける | ルール (将来) | live-backgroundremoval-lite の開発者ノート |
 | `hermetic-build` | ビルドの環境を絞り、ツールの版を固定する | ルール | obs-backgroundremoval PR 846 |
-| `repository-protection` | 既定のブランチとリリースのタグを ruleset で守る | ルール | 配信プラグイン倉庫くんの 2026-11-15 の調査。書き込みの権限を持つ人が、既定のブランチ以外のコミットからリリースを作れる |
+| `repository-protection` | 作者の意図しない変更から既定のブランチを守る。既定のブランチに適用される有効な規則に、PR の必須・強制 push の禁止・削除の禁止があれば満たす。承認の人数は問わない | ルール | 配信プラグイン倉庫くんの 2026-11-15 の調査と ADR 0020 |
 | `agent-editor-config` | エージェントとエディターの設定を、公開する意図がなければリポジトリに入れない。これらのファイルも通信の検出・README 以外の文書の照合・差分の規則の対象になり、意図しない指摘や管理者の確認待ちを招く。意図して共有するもの (貢献者向けの `AGENTS.md`、`.vscode/extensions.json`・`launch.json` など) は対応不要 | ルール | 配信プラグイン倉庫くんと音のプラグイン倉庫くんの 2026-11-17 の相談 |
 | `contribution-compliance` | コントリビューターに、ライセンスの同意・DCO・署名付きコミットを求める | ルール | live-backgroundremoval-lite の CONTRIBUTING.md |
 | `reuse-compliance` | REUSE に準拠する | ルール (将来) | live-backgroundremoval-lite の CONTRIBUTING.md |
@@ -177,7 +177,7 @@ LLM には、この事実と差分の先頭の 24,000 文字を渡します。LL
 - `install-location`: README に、`Common Files\VST3`・`Common Files\CLAP`・`Common Files\LV2`・`~/Library/Audio/Plug-Ins`・`~/.vst3`・`~/.clap`・`~/.lv2` のような規格ごとの標準の導入先がある
 - `cpu-compatibility`: ルートのビルド系のファイルとワークフローに、`/arch:AVX2`・`-mavx2`・`-march=native`・`target-cpu=native` のような命令の指定が無い
 - `hermetic-build`: ワークフローに `-latest` のランナーが無い
-- `repository-protection`: 有効な ruleset のうち、既定のブランチ (`~DEFAULT_BRANCH` か `~ALL`) を対象にして削除と強制 push を禁じ、承認 1 名以上のプルリクエストを必須にするブランチの ruleset と、タグの作成・更新・削除を制限するタグの ruleset の両方がある。ruleset の例外を許す相手は API で読めないため判定しない。1 人で開発する作者には、ブランチの ruleset の例外にリポジトリの管理者を「For pull requests only」で足す設定を案内する (強制 push と削除の禁止は残る)。既定のブランチを名前で指定した ruleset は数えない。ruleset を読めなかったとき、有効な ruleset が詳細を読む上限の 3 件を超えて満たすものが見つからないときは判定不能とする
+- `repository-protection`: `GET /repos/{owner}/{repo}/rules/branches/{既定のブランチ}` で、GitHub がリポジトリと組織の ruleset から集約した有効な規則を読み、PR の必須 (`pull_request`)・強制 push の禁止 (`non_fast_forward`)・削除の禁止 (`deletion`) の 3 つがある。承認の人数は問わない。規則を複数の ruleset に分けた設定、ブランチの名前で指定した ruleset、組織の ruleset も数える。従来のブランチの保護 (branch protection rules) は、この API が返さず、詳細を読むには管理者の権限が要るため数えない。ruleset の例外を許す相手は API で読めないため判定しない。1 人で開発する作者には、承認 0 で PR を必須にし、例外を置かない設定を案内する。協力者がいるリポジトリには、承認の必須を勧める。この項目は、PR を開いてマージできる人を止めない。作者のトークンを奪った攻撃者・協力者・作者の資格情報で動くエージェントがこれに当たる。その備えは、掲載の条件の `attestation` と `immutable-release`、乗っ取りの兆候である。規則を読めなかったとき、返った規則が 100 件に達して 3 つがそろわなければ判定不能とする。判定は配信プラグイン倉庫くんの [ADR 0020](https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/decisions/0020-repository-protection-purpose.md) と同じにする
 - `agent-editor-config`: リポジトリのファイルの一覧に、`.claude/`・`.codex/`・`.cursor/`・`.windsurf/`・`.vscode/`・`.vs/`・`.idea/` のディレクトリの中のファイルか、`CLAUDE.md`・`AGENTS.md`・`.cursorrules` の名前のファイルがあれば当たる。深さは問わず、大文字と小文字を区別する。ディレクトリは中のファイルの数にかかわらず 1 か所と数え、当たった場所を根拠に返す。一覧が切り詰められ、当たりが無いときは判定不能とする。`.github/copilot-instructions.md` は対象にしない。`.github/` の変更は別の規則が扱うためである。ビルドの生成物も、性質が違うため対象にしない
 - `contribution-compliance`: CONTRIBUTING かプルリクエストのテンプレートで、DCO や `Signed-off-by` を求めている
 

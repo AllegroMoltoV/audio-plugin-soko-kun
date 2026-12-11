@@ -82,7 +82,7 @@ Done when:
 
 ### 2. Set up
 
-Copy `templates/project/` into a new local folder with a short path, fill in the block at the top of `CMakeLists.txt` and the matching values in `.github/workflows/build.yaml`, update the pinned versions to the newest releases, and build. Create the GitHub repository, turn on immutable releases, push, and add the rulesets, in that order and with the author's approval for each.
+Copy `templates/project/` into a new local folder with a short path, fill in the block at the top of `CMakeLists.txt` and the matching values in `.github/workflows/build.yaml`, update the pinned versions to the newest releases, and build. Create the GitHub repository, turn on immutable releases, push, and add the ruleset, in that order and with the author's approval for each.
 
 Done when:
 
@@ -156,6 +156,6 @@ Done when:
 | `templates/project/.audio-soko-kun/config.json` | Display name and category for the listing |
 | `templates/project/.gitignore`, `.gitattributes` | Keep build output and editor and agent settings out of the repository, and store text with LF line endings |
 | `templates/project/README.md`, `packaging/README.txt` | The repository README and the README inside each archive |
-| [templates/rulesets/](templates/rulesets/) | Branch and tag rulesets for `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>` |
+| [templates/rulesets/](templates/rulesets/) | The ruleset for the default branch, for `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>` |
 
 The versions pinned in the templates were current when this skill was written. Update them before the first push, as described in [references/project-setup.md](references/project-setup.md).

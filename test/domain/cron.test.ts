@@ -337,8 +337,8 @@ describe('runCron の新しい版の検査と同期の優先', () => {
         return serve();
       };
     // レビューが読むファイルは README の API 1、ワークフロー 6、ルートのビルド系のファイル 5、CONTRIBUTING 1、PR テンプレート 1 の 14 件。
-    // 検査の取得は、宣言ファイル・ライセンス・版のコミットの位置・ファイルの一覧・14 件・ruleset の一覧の 19 回で、
-    // 3 倍の 57 件になる。検査に使える残り (45 − 取り分け 9 − 照会) を、ファイルの取得の途中で超える。
+    // 検査の取得は、宣言ファイル・ライセンス・版のコミットの位置・ファイルの一覧・14 件・リポジトリの取得と規則の 20 回で、
+    // 3 倍の 60 件になる。検査に使える残り (45 − 取り分け 9 − 照会) を、ファイルの取得の途中で超える。
     const paths = [
       ...Array.from({ length: 6 }, (_, i) => `.github/workflows/w${i}.yaml`),
       'CMakeLists.txt',
@@ -371,7 +371,11 @@ describe('runCron の新しい版の検査と同期の優先', () => {
         redirected(() => HttpResponse.json({ status: 'behind', commits: [], files: [] })),
       ),
       http.get(
-        `${base}/rulesets`,
+        base,
+        redirected(() => HttpResponse.json({ default_branch: 'main' })),
+      ),
+      http.get(
+        `${base}/rules/branches/*`,
         redirected(() => HttpResponse.json([])),
       ),
       ...syncHandlers(),
@@ -392,14 +396,15 @@ describe('runCron の新しい版の検査と同期の優先', () => {
     await seedPlugins();
     const fail = () => new HttpResponse(null, { status: 500 });
     const base = 'https://api.github.com/repos/:owner/:repo';
-    // 検査が読むもの (宣言ファイル・ライセンス・差分・ファイルの一覧・ruleset) だけを失敗させる。
+    // 検査が読むもの (宣言ファイル・ライセンス・差分・ファイルの一覧・リポジトリの取得と規則) だけを失敗させる。
     // 同期の画像の一覧 (.audio-soko-kun) は失敗させない。宣言ファイルの経路が画像の経路より先に当たるよう、先頭に置く。
     const failing = () => [
       http.get(`${base}/contents/.audio-soko-kun/config.json`, fail),
       http.get(`${base}/license`, fail),
       http.get(`${base}/compare/:range`, fail),
       http.get(`${base}/git/trees/:ref`, fail),
-      http.get(`${base}/rulesets`, fail),
+      http.get(base, fail),
+      http.get(`${base}/rules/branches/*`, fail),
     ];
     const reports = [];
     for (let run = 0; run < 3; run += 1) {

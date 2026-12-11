@@ -34,6 +34,7 @@ export interface GitHubRepo {
   description: string | null;
   license: { spdx_id: string | null } | null;
   permissions?: { admin?: boolean };
+  default_branch?: string;
 }
 
 export interface GitHubAsset {
@@ -78,19 +79,13 @@ function classify(response: Response): GitHubError {
 // コミットの位置を調べる compare の応答の上限。
 const MAX_ANCESTRY_BYTES = 64 * 1024;
 
-export interface RulesetSnapshot {
-  // 有効な ruleset のうち、詳細を読まなかったものがある。
-  truncated: boolean;
-  items: Array<{
-    target: 'branch' | 'tag';
-    include: string[];
-    rules: Array<{ type: string; parameters: Record<string, unknown> }>;
-  }>;
-}
+// 既定のブランチの規則を 1 回で読む上限。GitHub の 1 ページの上限と同じ。
+const MAX_BRANCH_RULES = 100;
 
-function readInclude(conditions: unknown): string[] {
-  const include = (conditions as { ref_name?: { include?: unknown } } | null)?.ref_name?.include;
-  return Array.isArray(include) ? include.filter((value): value is string => typeof value === 'string') : [];
+export interface BranchRulesSnapshot {
+  // 返った規則が 1 ページの上限に達し、読まなかった規則があるかもしれない。
+  truncated: boolean;
+  rules: Array<{ type: string; parameters: Record<string, unknown> }>;
 }
 
 // 本文を maxBytes まで読む。超えたら接続を切って null を返す。
@@ -447,41 +442,27 @@ export class GitHubClient {
     throw new Error('unexpected compare status');
   }
 
-  // 有効な ruleset の中身を返す。一覧から、target が branch のもの、tag のものの順に最大 maxDetails 件の詳細を読む。
-  // 公開リポジトリの ruleset はトークンなしでも読める。bypass_actors は返らない。
-  async getRulesets(owner: string, repo: string, maxDetails: number): Promise<RulesetSnapshot> {
+  // ブランチに適用される有効な規則を、GitHub がリポジトリと組織の ruleset から集約したものとして読む (ADR 0020)。
+  // ブランチの名前で指定した ruleset、規則を複数の ruleset に分けた設定、除外の指定も、GitHub の集約のとおりに反映される。
+  // 従来のブランチの保護 (branch protection rules) は返らない。例外を許す相手も返らない。
+  // ブランチの名前は / で区切り、区切りごとにパスの検査を通す。GitHub は / を区切りのまま受け付ける。
+  async getBranchRules(owner: string, repo: string, branch: string): Promise<BranchRulesSnapshot> {
     const body = (await (
-      await this.request(`${API}/repos/${path(owner, repo)}/rulesets?per_page=100`)
+      await this.request(
+        `${API}/repos/${path(owner, repo)}/rules/branches/${path(...branch.split('/'))}?per_page=${MAX_BRANCH_RULES}`,
+      )
     ).json()) as unknown;
-    // 配列でない応答は ruleset が無いものとして扱う (姉妹版と同じ)。repository-protection は推奨の項目のため、安全側に倒れる。
-    const list = (Array.isArray(body) ? body : []) as Array<{
-      id?: unknown;
-      target?: unknown;
-      enforcement?: unknown;
-    }>;
-    const active = list
-      .filter((entry) => entry.enforcement === 'active' && Number.isSafeInteger(entry.id))
-      .filter((entry) => entry.target === 'branch' || entry.target === 'tag')
-      .sort((a, b) => Number(a.target === 'tag') - Number(b.target === 'tag'));
-    const items: RulesetSnapshot['items'] = [];
-    for (const entry of active.slice(0, maxDetails)) {
-      const detail = (await (
-        await this.request(`${API}/repos/${path(owner, repo)}/rulesets/${entry.id as number}`)
-      ).json()) as { target?: unknown; conditions?: unknown; rules?: unknown };
-      items.push({
-        target: detail.target === 'tag' ? 'tag' : 'branch',
-        include: readInclude(detail.conditions),
-        rules: Array.isArray(detail.rules)
-          ? detail.rules
-              .filter(
-                (rule): rule is { type: string; parameters?: Record<string, unknown> } =>
-                  typeof rule === 'object' && rule !== null && typeof (rule as { type?: unknown }).type === 'string',
-              )
-              .map((rule) => ({ type: rule.type, parameters: rule.parameters ?? {} }))
-          : [],
-      });
-    }
-    return { truncated: active.length > maxDetails, items };
+    // 配列でない応答は規則が無いものとして扱う。repository-protection は推奨の項目のため、満たさない側に倒れる。
+    const list = Array.isArray(body) ? body : [];
+    return {
+      truncated: list.length >= MAX_BRANCH_RULES,
+      rules: list
+        .filter(
+          (rule): rule is { type: string; parameters?: Record<string, unknown> } =>
+            typeof rule === 'object' && rule !== null && typeof (rule as { type?: unknown }).type === 'string',
+        )
+        .map((rule) => ({ type: rule.type, parameters: rule.parameters ?? {} })),
+    };
   }
 
   // その digest の配布物に、このリポジトリで作った証明が 1 件以上あるときに true。署名の検証はしない。
