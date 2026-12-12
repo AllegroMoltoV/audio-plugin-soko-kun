@@ -6,7 +6,7 @@
 
 ## 対応の流れ
 
-1. 版を止める: 疑いのある版を、調査の前に止めます。プラグイン全体を止める必要があれば、[管理コマンドと掲載停止](suspend.md) の `suspend` も行います。
+1. 版を止める: 疑いのある版を、調査の前に止めます。プラグイン全体を止める必要があれば、[管理コマンドと掲載停止](suspend.md) の `suspend` も行います。版を止める前に、乗っ取ったアカウントで書いた誘導の文言が概要に入っていたら、プラグイン全体も止め、作者が新しい版を出した後に `resume` します。
 
    ```sh
    npm run admin -- suspend-release <owner/repo> <tag> "<告知の文>" --remote
@@ -28,7 +28,7 @@
    npx wrangler d1 execute DB --remote --env production --command "SELECT DISTINCT r.tag, r.published_at, a.name, a.digest FROM releases r JOIN plugins p ON p.id = r.plugin_id JOIN (SELECT release_id, name, digest FROM assets UNION SELECT github_release_id, asset_name, digest FROM listing_periods) a ON a.release_id = r.github_release_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
    ```
 
-   告知に書く期間の始まりは、出力の `published_at` にある版の公開の日時にします。この期間に本サービスの案内からダウンロードした利用者が、影響を受けた可能性があります。
+   告知に書く期間の始まりは、出力の `published_at` にある版の公開の日時にします。終わりは、版を止めた日時 (`release_suspensions` の `suspended_at`) にします。この期間に本サービスの案内からダウンロードした利用者が、影響を受けた可能性があります。
 
 3. 作者へ連絡する: 作者のリポジトリの Security の Private vulnerability reporting、それが無ければ README などに書かれた連絡先へ、止めた版・理由・確認してほしいことを伝えます。アカウントの乗っ取りの疑いがある場合は、公開の Issue に書きません。
 

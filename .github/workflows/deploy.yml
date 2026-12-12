@@ -1,6 +1,6 @@
 name: Deploy
 
-# 本番の設定 (wrangler の production 環境、environment の secret と承認ルール) がそろうまでは手動実行だけにする。
+# 手動実行で起動する。
 on:
   workflow_dispatch:
 

@@ -13,6 +13,8 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 | `macos-verify.yaml` | macOS 向けのバンドルの Developer ID の署名と Apple の公証の判定。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 12・27・42・57 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-signing-probe.yaml` | macOS の署名と公証の判定の方法を、標本の配布物で確かめる検証用のワークフロー | 手動実行 `workflow_dispatch` だけ | `contents: read` |
 
+`verify.yaml` と `macos-verify.yaml` の主な起動は、Worker の定期処理からの `workflow_dispatch` です。予備の schedule は、実際には予定より大幅に少ない回数しか動きません。
+
 ### ci.yml
 
 `ci.yml` は 4 つのジョブを持ちます。同じブランチで新しい実行が始まると、古い実行を取り消します。
@@ -220,7 +222,7 @@ npx wrangler tail --env production
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
 | Dependabot alerts と Dependabot security updates | 有効にする。security updates は、脆弱性のある依存を直す PR を、毎週の更新とは別に作る |
 | Private vulnerability reporting | 有効にする。`/report` で案内する非公開の通報の受付先である |
-| environment `production` | 承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る |
+| environment `production` | 承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る。管理者は承認を経ずにジョブを始められ (`can_admins_bypass` が `true`)、そのときは承認の記録が残らない |
 
 ### main への直接の push
 
