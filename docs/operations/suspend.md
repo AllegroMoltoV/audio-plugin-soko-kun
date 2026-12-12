@@ -122,6 +122,8 @@
 | 掲載対象バージョンがある | 掲載中 |
 | 上のいずれにも当てはまらない | 検査待ち |
 
+マルウェアを検出した記録による停止は `resume` では解けません。誤判定のときは、後述の「MalwareBazaar の誤判定で止まったプラグインの再開」の手順で解きます。
+
 ## 確認待ちの版の承認
 
 新しい版が乗っ取りの兆候やレビューの重大な指摘で確認待ちになったときに、管理者が内容を確かめて掲載を許します。
@@ -227,6 +229,41 @@ npm run admin -- retry-all-scans --remote
 ```
 
 どちらも、`error` で 5 回に達した照会だけを戻します。ほかのプラグインの同じタグの版は戻しません。
+
+## MalwareBazaar の誤判定で止まったプラグインの再開
+
+MalwareBazaar が正規の配布物をマルウェアとして返すと、その版にマルウェアを検出した記録が付き、プラグイン全体が止まります。記録は削除しません。誤判定と確かめたときは、MalwareBazaar から登録が消えたことを確かめてから、記録の理由を `malicious` から `admin` に書き換えます。誤判定の版は止めたまま、プラグイン全体の停止が解けます。掲載の条件を満たす旧い版があれば、その版がすぐに掲載に戻ります。作者が新しい版を出せば、その版が掲載されます。同じファイルを新しいタグで出し直すこともできます。
+
+対象は不変のリリースだけです。不変のリリースは配布物を足すことも外すこともできないため、いまの配布物が検出したときの配布物と同じです。変更できるリリース (旧い版) は、マルウェアの配布物を外したあとの配布物だけで条件を満たせてしまうため、この手順の対象にしません。
+
+管理用スクリプトのコマンドはありません。次の SQL を `wrangler d1 execute` で流します。コマンドは 1 行で実行します。Windows では `npx` がコマンドプロンプトを通るため、改行を含む `--command` の値が渡りません。`<owner/repo>` と `<tag>` は止まった版のもの、`<R>` は手順 1 で表示される `github_release_id` です。
+
+1. 版の配布物と記録を表示します。
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "SELECT p.id, r.github_release_id, r.tag, c.immutable, a.name, a.digest, s.result, s.detail FROM releases r JOIN plugins p ON p.id = r.plugin_id LEFT JOIN release_checks c ON c.github_release_id = r.github_release_id LEFT JOIN assets a ON a.release_id = r.github_release_id LEFT JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>'; SELECT s.tag, s.reason, s.note, s.suspended_at FROM release_suspensions s JOIN releases r ON r.github_release_id = s.github_release_id JOIN plugins p ON p.id = r.plugin_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
+   ```
+
+   `immutable` が 1 で、`reason` が `malicious` で、少なくとも 1 つの配布物の `result` が `malicious` であることを確かめます。`malicious` の配布物が無いときは、検出した配布物がいまの版に含まれていないため、中止します。`note` が空でないときは、管理者が先に止めた版です。停止の経緯を確かめてから進めます。出力は、対応の記録として残します。表示された `digest` で、MalwareBazaar の登録の中身を確かめ、誤判定と判断した根拠 (登録の内容、作者のリポジトリとビルドの証明) を記録します。
+2. abuse.ch の問い合わせの窓口から、誤判定として登録の削除を依頼します。MalwareBazaar で、すべての `digest` の登録が消えたことを確かめます。
+3. 版の照会を照会待ちに戻します。次の定期処理で照会し直します。
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "UPDATE scans SET result = 'pending', attempts = 0, scanned_at = NULL, detail = NULL WHERE scanner = 'malwarebazaar' AND result = 'malicious' AND digest IN (SELECT digest FROM assets WHERE release_id = <R>) AND EXISTS (SELECT 1 FROM release_checks WHERE github_release_id = <R> AND immutable = 1); SELECT a.name, s.result FROM assets a LEFT JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' WHERE a.release_id = <R>;"
+   ```
+
+   出力で、`malicious` だった配布物が `pending` になったことを確かめます。
+4. 次の定期処理の後に手順 1 を流し、すべての配布物の `result` が `not_found` になったことを確かめます。`pending` が残っていれば、次の定期処理を待ちます。`malicious` に戻った配布物があれば、登録が残っています。手順 2 に戻ります。`error` が 5 回続いたときは、`retry-scans` で戻します。
+5. 記録の理由を書き換えます。`<告知の文>` は告知ページに公開されるため、誤判定だったことを 500 文字以内で書きます。単引用符は 2 つ重ねます。シェルの引用が崩れるため、`"`・`$`・`` ` ``・`!`・`%` と改行は使いません。管理者が先に書いた告知の文があれば、その後ろに足します。条件を満たさないときは、行を変えません。
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "UPDATE release_suspensions SET reason = 'admin', note = CASE WHEN note IS NULL OR note = '' THEN '<告知の文>' ELSE note || ' ' || '<告知の文>' END WHERE github_release_id = <R> AND reason = 'malicious' AND EXISTS (SELECT 1 FROM release_checks WHERE github_release_id = <R> AND immutable = 1) AND EXISTS (SELECT 1 FROM assets WHERE release_id = <R>) AND NOT EXISTS (SELECT 1 FROM assets a LEFT JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' WHERE a.release_id = <R> AND (s.result IS NULL OR s.result <> 'not_found')); SELECT tag, reason, note, suspended_at FROM release_suspensions WHERE github_release_id = <R>;"
+   ```
+
+6. 出力の `reason` が `admin` で、`suspended_at` が元のままであることを確かめます。`malicious` のままなら、条件のどれかを満たしていません。手順 1 の表示で確かめます。
+7. 告知ページで告知の文を確かめ、詳細ページでプラグインの状態と、掲載に戻った版を確かめます。ほかの版にもマルウェアを検出した記録があれば、その版にも同じ手順を行います。作者に、停止を解いたことと、新しい版を出せば掲載されることを伝えます。
+
+照会の結果が `malicious` のまま理由を書き換えても、定期処理が理由を `malicious` に戻し、プラグインも止まったままになります。MalwareBazaar に登録が残る間は、停止を解けません。
 
 ## 通報を受けたとき
 
