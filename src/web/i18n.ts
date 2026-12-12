@@ -308,7 +308,7 @@ const en: Dict = {
   listedPeriod: (from, until) => `Listed here from ${from} to ${until ?? 'now'}`,
   noticesTitle: 'Notices',
   noticesIntro:
-    'These are versions that this platform suspended. If you downloaded one of these files during the listed period, delete the plugin from your plugin folders and scan your PC.',
+    'These are versions that this platform suspended. If you downloaded one of these files, delete the plugin from your plugin folders and scan your PC.',
   noticesEmpty: 'There are no notices.',
   sideAgentTitle: 'Use from AI agents',
   sideAgentBody:
@@ -499,7 +499,7 @@ const ja: Dict = {
   listedPeriod: (from, until) => `このプラットフォームでの掲載: ${from} から ${until ?? '現在'} まで`,
   noticesTitle: '告知',
   noticesIntro:
-    'このプラットフォームが掲載を止めた版の一覧です。掲載の期間にこれらのファイルをダウンロードした場合は、プラグインのフォルダーから該当のプラグインを削除し、PC をスキャンしてください。',
+    'このプラットフォームが掲載を止めた版の一覧です。これらのファイルをダウンロードした場合は、プラグインのフォルダーから該当のプラグインを削除し、PC をスキャンしてください。',
   noticesEmpty: '告知はありません。',
   sideAgentTitle: 'AI エージェントから使う',
   sideAgentBody:
@@ -689,8 +689,7 @@ const zhHans: Dict = {
   suspendedReasons: { admin: '运营者已停止收录', malicious: '检测到恶意软件' },
   listedPeriod: (from, until) => `在本平台的收录期间：${from} 至 ${until ?? '现在'}`,
   noticesTitle: '公告',
-  noticesIntro:
-    '以下是本平台已停止收录的版本。如果您在收录期间下载了这些文件，请从插件文件夹中删除该插件，并扫描您的电脑。',
+  noticesIntro: '以下是本平台已停止收录的版本。如果您下载了这些文件，请从插件文件夹中删除该插件，并扫描您的电脑。',
   noticesEmpty: '暂无公告。',
   sideAgentTitle: '通过 AI 代理使用',
   sideAgentBody: '通过 MCP 连接 Claude Code 或 Codex，即可在对话中查找插件。音频插件的作者也可以在对话中提交插件。',
@@ -871,8 +870,7 @@ const zhHant: Dict = {
   suspendedReasons: { admin: '營運者已停止收錄', malicious: '偵測到惡意軟體' },
   listedPeriod: (from, until) => `在本平台的收錄期間：${from} 至 ${until ?? '現在'}`,
   noticesTitle: '公告',
-  noticesIntro:
-    '以下是本平台已停止收錄的版本。如果您在收錄期間下載了這些檔案，請從外掛資料夾中刪除該外掛，並掃描您的電腦。',
+  noticesIntro: '以下是本平台已停止收錄的版本。如果您下載了這些檔案，請從外掛資料夾中刪除該外掛，並掃描您的電腦。',
   noticesEmpty: '目前沒有公告。',
   sideAgentTitle: '透過 AI 代理使用',
   sideAgentBody: '透過 MCP 連接 Claude Code 或 Codex，即可在對話中尋找外掛。音訊外掛的作者也可以在對話中提交外掛。',
@@ -1060,7 +1058,7 @@ const ko: Dict = {
   listedPeriod: (from, until) => `이 플랫폼의 게재 기간: ${from}부터 ${until ?? '현재'}까지`,
   noticesTitle: '공지',
   noticesIntro:
-    '이 플랫폼이 게재를 중지한 버전 목록입니다. 게재 기간에 이 파일을 다운로드했다면 플러그인 폴더에서 해당 플러그인을 삭제하고 PC를 검사해 주세요.',
+    '이 플랫폼이 게재를 중지한 버전 목록입니다. 이 파일을 다운로드했다면 플러그인 폴더에서 해당 플러그인을 삭제하고 PC를 검사해 주세요.',
   noticesEmpty: '공지가 없습니다.',
   sideAgentTitle: 'AI 에이전트에서 사용하기',
   sideAgentBody:
@@ -1250,7 +1248,7 @@ const ptBR: Dict = {
   listedPeriod: (from, until) => `Listada aqui de ${from} até ${until ?? 'agora'}`,
   noticesTitle: 'Avisos',
   noticesIntro:
-    'Estas são as versões que esta plataforma suspendeu. Se você baixou um destes arquivos durante o período listado, apague o plugin das suas pastas de plugins e verifique seu PC.',
+    'Estas são as versões que esta plataforma suspendeu. Se você baixou um destes arquivos, apague o plugin das suas pastas de plugins e verifique seu PC.',
   noticesEmpty: 'Não há avisos.',
   sideAgentTitle: 'Use com agentes de IA',
   sideAgentBody:
@@ -1443,7 +1441,7 @@ const es419: Dict = {
   listedPeriod: (from, until) => `En la lista de esta plataforma desde ${from} hasta ${until ?? 'ahora'}`,
   noticesTitle: 'Avisos',
   noticesIntro:
-    'Estas son las versiones que esta plataforma suspendió. Si descargaste uno de estos archivos durante el período indicado, borra el plugin de tus carpetas de plugins y analiza tu PC.',
+    'Estas son las versiones que esta plataforma suspendió. Si descargaste uno de estos archivos, borra el plugin de tus carpetas de plugins y analiza tu PC.',
   noticesEmpty: 'No hay avisos.',
   sideAgentTitle: 'Úsalo con agentes de IA',
   sideAgentBody:
