@@ -6,13 +6,19 @@
 
 ## 対応の流れ
 
-1. 版を止める: 疑いのある版を、調査の前に止めます。プラグイン全体を止める必要があれば、[管理コマンドと掲載停止](suspend.md) の `suspend` も行います。版を止める前に、乗っ取ったアカウントで書いた誘導の文言が概要に入っていたら、プラグイン全体も止め、作者が新しい版を出した後に `resume` します。
+1. 版を止める: 疑いのある版を、調査の前に止めます。プラグイン全体を止める必要があれば、[管理コマンドと掲載停止](suspend.md) の `suspend` も行います。版を止める前に、乗っ取ったアカウントで書いた誘導の文言が概要に入っていたら、プラグイン全体も止めます。
 
    ```sh
    npm run admin -- suspend-release <owner/repo> <tag> "<告知の文>" --remote
    ```
 
    止めた版は、告知ページ `https://audio-soko-kun.a11v.dev/notices` と、そのプラグインの詳細ページと `get_plugin` の警告に表示されます。告知の文には、公開してよい範囲の内容だけを書きます。
+
+   誘導の文言で止めたときは、作者がアカウントを取り戻して GitHub の description から文言を消した後に `resume` します。止めた版より新しい版が掲載されるまで、概要は description に追従しません。プラグイン全体を止めている間は、新しい版も掲載されません。そのため、`resume` の前に、概要を文言を除いた文に書き換え、その翻訳を消します。`<文言を除いた概要>` の文字の書き方は、[誤判定の解除](suspend.md#malwarebazaar-の誤判定で止まったプラグインの再開) の手順 5 の `<告知の文>` と同じです。
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "UPDATE plugins SET summary = '<文言を除いた概要>' WHERE id = (SELECT id FROM plugins WHERE id = lower('<owner/repo>') OR lower(owner || '/' || repo) = lower('<owner/repo>') LIMIT 1); DELETE FROM plugin_translations WHERE plugin_id = (SELECT id FROM plugins WHERE id = lower('<owner/repo>') OR lower(owner || '/' || repo) = lower('<owner/repo>') LIMIT 1);"
+   ```
 
 2. 影響を確かめる: 止めた版の配布物の SHA-256 と掲載の期間を確認します。
 
