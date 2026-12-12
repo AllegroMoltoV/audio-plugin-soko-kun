@@ -234,7 +234,7 @@ npm run admin -- retry-all-scans --remote
 
 MalwareBazaar が正規の配布物をマルウェアとして返すと、その版にマルウェアを検出した記録が付き、プラグイン全体が止まります。記録は削除しません。誤判定と確かめたときは、MalwareBazaar から登録が消えたことを確かめてから、記録の理由を `malicious` から `admin` に書き換えます。誤判定の版は止めたまま、プラグイン全体の停止が解けます。掲載の条件を満たす旧い版があれば、その版がすぐに掲載に戻ります。作者が新しい版を出せば、その版が掲載されます。同じファイルを新しいタグで出し直すこともできます。
 
-対象は不変のリリースだけです。不変のリリースは配布物を足すことも外すこともできないため、いまの配布物が検出したときの配布物と同じです。変更できるリリースは、マルウェアの配布物を外すと、残りの配布物の照会がすべて `not_found` になってしまうため、この手順の対象にしません。
+対象は不変のリリースだけです。変更できるリリースは、マルウェアの配布物を外すと、残りの配布物の照会がすべて `not_found` になってしまうため、この手順の対象にしません。
 
 管理用スクリプトのコマンドはありません。次の SQL を `wrangler d1 execute` で流します。コマンドは 1 行で実行します。Windows では `npx` がコマンドプロンプトを通るため、改行を含む `--command` の値が渡りません。`<owner/repo>` と `<tag>` は止まった版のもの、`<R>` は手順 1 で表示される `github_release_id` です。
 
@@ -254,7 +254,7 @@ MalwareBazaar が正規の配布物をマルウェアとして返すと、その
 
    出力で、`malicious` だった配布物が `pending` になったことを確かめます。
 4. 次の定期処理の後に手順 1 を流し、すべての配布物の `result` が `not_found` になったことを確かめます。`pending` が残っていれば、次の定期処理を待ちます。`malicious` に戻った配布物があれば、登録が残っています。手順 2 に戻ります。`error` が 5 回続いたときは、`retry-scans` で戻します。
-5. 記録の理由を書き換えます。`<告知の文>` は告知ページに公開されるため、誤判定だったことを 500 文字以内で書きます。単引用符は 2 つ重ねます。シェルの引用が崩れるため、`"`・`$`・`` ` ``・`!`・`%` と改行は使いません。管理者が先に書いた告知の文があれば、その後ろに足します。条件を満たさないときは、行を変えません。
+5. 記録の理由を書き換えます。`<告知の文>` は告知ページに公開されるため、誤判定だったことを 500 文字以内で書きます。単引用符は 2 つ重ねます。シェルの引用が崩れるため、`"`・`“`・`”`・`„`・`$`・`` ` ``・`!`・`%` と改行は使いません。管理者が先に書いた告知の文があれば、その後ろに足します。条件を満たさないときは、行を変えません。
 
    ```sh
    npx wrangler d1 execute DB --remote --env production --command "UPDATE release_suspensions SET reason = 'admin', note = CASE WHEN note IS NULL OR note = '' THEN '<告知の文>' ELSE note || ' ' || '<告知の文>' END WHERE github_release_id = <R> AND reason = 'malicious' AND EXISTS (SELECT 1 FROM release_checks WHERE github_release_id = <R> AND immutable = 1) AND EXISTS (SELECT 1 FROM assets WHERE release_id = <R>) AND NOT EXISTS (SELECT 1 FROM assets a LEFT JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' WHERE a.release_id = <R> AND (s.result IS NULL OR s.result <> 'not_found')); SELECT tag, reason, note, suspended_at FROM release_suspensions WHERE github_release_id = <R>;"
