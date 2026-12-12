@@ -294,6 +294,7 @@ I06 は、`os` の値の取り違えで macOS の判定を省かれる経路を�
 | C21 | 管理者が掲載の前の新しい版を止める。管理者が掲載中の版を止めて前の版の掲載に戻る。その後の同期で description に誘導の文言が書かれる | 概要を description に追従させず、前の版を掲載し続ける。止めた版より新しい止めていない版が掲載されたときの追従の再開は D32 で確かめる |
 | C22 | 照会でマルウェアと判定した起動で掲載の期間の記録が記録せずに終わり、同じ起動の同期がマルウェアの配布物を別の配布物に差し替える | 照会の結果を書く batch で版を記録する。`release_suspensions` の理由は `malicious` になり、プラグインは停止になる |
 | C23 | 掲載中の版の配布物の行が消えた後に、照会し直しでマルウェアと判定する | `listing_periods` の `digest` から版を記録する。`release_suspensions` の理由は `malicious` になり、プラグインは停止になる |
+| C24 | 同期より前の 4 段で予算切れ以外の例外が出る | 管理者へ通知してから例外を投げる。通知は `h:error` で、例外の名前だけを載せる |
 
 ### 外部データの無害化
 
@@ -491,6 +492,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | `domain/cron.test.ts` の 403 での継続、掲載終了の解除、画像の取得、ダウンロード数、同じ所有者のままの名前の変更、概要の更新、無料枠の待ち、ワークフローの起動 | D01 から D08 | `macos-verify.yaml` の起動を足す |
 | `domain/admin-notify.test.ts` | D09・D33 | 本文の先頭の名前を本サービスの名前に替える。定期処理の異常の通知 4 件を写す |
 | `domain/cron.test.ts` の定期処理の異常の判定 | D33・D34 | 判定 3 件を写す。削除済みの同期を `synced` に数えないテストと、定期処理から Discord へ知らせる配線のテストを足す |
+| `domain/cron.test.ts` の「定期処理が例外で終わる起動の通知」 | C24 | 同期より前の 4 段の例外を同期の後に投げ直す本サービスの順に合わせ、4 段の最後の段で例外を起こす |
 | `domain/readme.test.ts`・`domain/readme-watch.test.ts`・`domain/release-notes.test.ts`・`domain/doc-scan.test.ts` | A16・S34・A17・S33・I13 | README と同じファイルの文書の当たりを重ねないことを足す |
 | `review-criteria.test.ts` | A01 | なし |
 | `review/diff-rules.test.ts` | A09 から A12・A20 | 許可するホストを `obsproject.com` から `steinbergmedia.github.io`・`cleveraudio.org`・`lv2plug.in`・`developer.apple.com` に替える。バイナリの削除を数えないこと、差分が上限を超えたときの事実の判定を足す |

@@ -13,6 +13,8 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 | `macos-verify.yaml` | macOS 向けのバンドルの Developer ID の署名と Apple の公証の判定。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 12・27・42・57 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-signing-probe.yaml` | macOS の署名と公証の判定の方法を、標本の配布物で確かめる検証用のワークフロー | 手動実行 `workflow_dispatch` だけ | `contents: read` |
 
+`verify.yaml` と `macos-verify.yaml` の主な起動は、Worker の定期処理からの `workflow_dispatch` です。予備の schedule は、実際には予定より大幅に少ない回数しか動きません。
+
 ### ci.yml
 
 `ci.yml` は 4 つのジョブを持ちます。同じブランチで新しい実行が始まると、古い実行を取り消します。
@@ -176,7 +178,7 @@ npx wrangler secret put DISCORD_WEBHOOK_URL --env production
 | `skipped_no_pending` | 検証を待つ配布物が無いため起動しなかった。`macosVerifyDispatch` では、macOS の判定を待つ配布物が無い |
 | `skipped_no_token` | `GITHUB_DISPATCH_TOKEN` が設定されていない |
 | `failed_<状態コード>` | GitHub API が失敗を返した。期限切れや権限の不足では `failed_401` か `failed_403` になる |
-| `failed_network` | GitHub API へ接続できなかった |
+| `failed_network` | GitHub API へ接続できなかった。待ちの有無を確かめる D1 の読み込みの失敗も含む |
 
 起動に失敗し続けると、証明の検証は予備の schedule が動作したときにしか進みません。このとき、管理コマンド `npm run admin -- pending --remote` の `attestations_waiting`・`contents_waiting`・`macos_waiting` が 0 より大きいまま残ります。本番のログは、次のコマンドで追えます。
 
@@ -220,7 +222,7 @@ npx wrangler tail --env production
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
 | Dependabot alerts と Dependabot security updates | 有効にする。security updates は、脆弱性のある依存を直す PR を、毎週の更新とは別に作る |
 | Private vulnerability reporting | 有効にする。`/report` で案内する非公開の通報の受付先である |
-| environment `production` | 承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る |
+| environment `production` | 承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る。管理者は承認を経ずにジョブを始められ (`can_admins_bypass` が `true`)、そのときは承認の記録が残らない |
 
 ### main への直接の push
 
