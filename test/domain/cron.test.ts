@@ -1180,6 +1180,8 @@ describe('マルウェアを検出した版の停止', () => {
       ...releaseCheckHandlers(),
     );
     await runCron(env, new SkipListingBudget());
+    // 同じ起動の同期が、マルウェアの配布物の行を消したことを確かめる。消えていなければ、このテストは記録の時点を確かめられない。
+    expect(await env.DB.prepare('SELECT 1 FROM assets WHERE github_asset_id = 8101').first()).toBeNull();
     expect(await reasonOf(7002)).toBe('malicious');
     expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
   });
