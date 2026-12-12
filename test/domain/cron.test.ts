@@ -83,6 +83,10 @@ async function githubOutage() {
   return http.get('https://api.github.com/repositories/:id', () => new HttpResponse(null, { status: 503 }));
 }
 
+// GitHub の障害でリリースの一覧も取れない。ダウンロード数の記録を失敗させる。
+const releasesOutage = () =>
+  http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 }));
+
 const bareRepo = (index: number) =>
   http.get(`https://api.github.com/repositories/${920000 + index}`, () =>
     HttpResponse.json({
@@ -127,7 +131,7 @@ describe('runCron', () => {
   it('GitHub でリポジトリが消えたら掲載終了にする', async () => {
     await registerFixture();
     // 新しい版の検査は同期より先に走る。消えたリポジトリでも検査の呼び出しが先に起きる。
-    network.use(repoById(404), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
+    network.use(repoById(404), releasesOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
     await runCron(env);
     const row = await env.DB.prepare('SELECT removed FROM plugins').first<{ removed: number }>();
     expect(row?.removed).toBe(1);
@@ -728,6 +732,7 @@ describe('runCron の同期の失敗', () => {
         calls.push(String(params.id));
         return new HttpResponse(null, { status: 503 });
       }),
+      releasesOutage(),
       ...releaseCheckHandlers(),
     );
     const report = await runCron(env);
@@ -1520,6 +1525,7 @@ describe('検証のワークフローの起動', () => {
     const bodies: unknown[] = [];
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, async ({ request }) => {
@@ -1569,6 +1575,7 @@ describe('検証のワークフローの起動', () => {
     ).run();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => HttpResponse.json({ workflow_run_id: 1 })),
@@ -1583,7 +1590,7 @@ describe('検証のワークフローの起動', () => {
     // 中身の検査を待つアーカイブも検証待ちに数える
     await env.DB.prepare("UPDATE content_checks SET result = 'passed'").run();
     await env.DB.prepare("UPDATE release_checks SET network_state = 'done'").run();
-    network.use(await githubOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
     const report = await runCron(withToken);
     expect(report.verifyDispatch).toBe('skipped_no_pending');
   });
@@ -1594,6 +1601,7 @@ describe('検証のワークフローの起動', () => {
     await env.DB.prepare("UPDATE content_checks SET result = 'passed'").run();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => HttpResponse.json({ workflow_run_id: 1 })),
@@ -1606,6 +1614,7 @@ describe('検証のワークフローの起動', () => {
     await registerFixture();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => new HttpResponse(null, { status: 401 })),
@@ -1746,7 +1755,7 @@ describe('runCron の MalwareBazaar への照会', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     try {
-      network.use(await githubOutage(), lookups(hashes), ...releaseCheckHandlers());
+      network.use(await githubOutage(), releasesOutage(), lookups(hashes), ...releaseCheckHandlers());
       await runCron(env);
     } finally {
       vi.useRealTimers();
@@ -1769,7 +1778,7 @@ describe('runCron の MalwareBazaar への照会', () => {
     for (const status of ['illegal_hash', 'unknown_auth_key', 'no_results', null]) {
       await env.DB.prepare("UPDATE scans SET result = 'pending', detail = NULL, attempts = 0, scanned_at = NULL").run();
       network.resetHandlers();
-      network.use(await githubOutage(), lookups([], status), ...releaseCheckHandlers());
+      network.use(await githubOutage(), releasesOutage(), lookups([], status), ...releaseCheckHandlers());
       await runCron(env);
       const { results } = await env.DB.prepare(
         "SELECT DISTINCT result FROM scans WHERE scanner = 'malwarebazaar'",
@@ -1792,7 +1801,7 @@ describe('runCron の MalwareBazaar への照会', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     try {
-      network.use(await githubOutage(), handler, ...releaseCheckHandlers());
+      network.use(await githubOutage(), releasesOutage(), handler, ...releaseCheckHandlers());
       return await runCron(env, budget);
     } finally {
       vi.useRealTimers();
@@ -1823,7 +1832,7 @@ describe('runCron の MalwareBazaar への照会', () => {
     expect((await scanRow()).results).toMatchObject([{ result: 'error', attempts: 1 }]);
     const hashes: string[] = [];
     network.resetHandlers();
-    network.use(await githubOutage(), lookups(hashes), ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), lookups(hashes), ...releaseCheckHandlers());
     await runCron(env);
     expect(hashes).toEqual([ZIP_HEX]);
     expect((await scanRow()).results).toMatchObject([{ result: 'not_found', attempts: 0 }]);
