@@ -20,7 +20,15 @@
    npm run admin -- show <owner/repo> --remote
    ```
 
-   出力の `listing_periods` に、版ごとの配布物の名前・`digest`・掲載を始めた日時・終えた日時が出ます。この期間に本サービスの案内からダウンロードした利用者が、影響を受けた可能性があります。
+   出力の `listing_periods` に、版ごとの配布物の名前・`digest`・掲載を始めた日時・終えた日時が出ます。これらの日時は、15 分ごとの定期処理が記録した時刻です。実際の掲載は、記録の始まりより前に始まっていることがあります。2 回の記録の間に掲載が始まって終わった版には、行がありません。そのため、行が無いことは、掲載していなかった証拠になりません。
+
+   止めた版の配布物と SHA-256 は、その版の `assets` と `listing_periods` から読みます。コマンドは 1 行で実行します。`<owner/repo>` と `<tag>` は止めた版のものです。
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "SELECT DISTINCT r.tag, r.published_at, a.name, a.digest FROM releases r JOIN plugins p ON p.id = r.plugin_id JOIN (SELECT release_id, name, digest FROM assets UNION SELECT github_release_id, asset_name, digest FROM listing_periods) a ON a.release_id = r.github_release_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
+   ```
+
+   告知に書く期間の始まりは、出力の `published_at` にある版の公開の日時にします。この期間に本サービスの案内からダウンロードした利用者が、影響を受けた可能性があります。
 
 3. 作者へ連絡する: 作者のリポジトリの Security の Private vulnerability reporting、それが無ければ README などに書かれた連絡先へ、止めた版・理由・確認してほしいことを伝えます。アカウントの乗っ取りの疑いがある場合は、公開の Issue に書きません。
 
@@ -41,7 +49,7 @@
 告知の文には、次を含めます。告知の文の上限は 500 文字です。
 
 - 影響を受けたプラグイン・版・配布物の SHA-256
-- 本サービスで掲載していた期間
+- 影響を受けた可能性のある期間 (始まりは版の公開の日時)
 - 利用者にしてほしいこと。該当の版のプラグインを DAW のプラグインのフォルダーから削除する、ウイルス対策ソフトでスキャンする、などです
 
 推測で原因や被害の範囲を書きません。わかっていないことは、調査中と書きます。

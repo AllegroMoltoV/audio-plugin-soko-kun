@@ -1140,6 +1140,83 @@ describe('マルウェアを検出した版の停止', () => {
     await recordListings(env, new Budget());
     expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
   });
+
+  const malwareFound = () =>
+    http.post('https://mb-api.abuse.ch/api/v1/', () => HttpResponse.json({ query_status: 'ok' }));
+  const reasonOf = (githubReleaseId: number) =>
+    env.DB.prepare('SELECT reason FROM release_suspensions WHERE github_release_id = ?')
+      .bind(githubReleaseId)
+      .first('reason');
+
+  // 本サービスの定期処理は、掲載の記録が同期より先にある。そのため、記録が漏れるのは、掲載の記録がその起動で記録しなかったとき
+  // (D1 の失敗や予算の不足など) に限る。このとき、同じ起動の同期が配布物の行を消すと、記録できなくなる。
+  it('照会でマルウェアと判定した起動で掲載の記録が記録せずに終わり、同期がその配布物を外しても、版を記録してプラグインを止める', async () => {
+    await registerFixture();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    network.use(...latestRelease(8101, MALICIOUS, 'etag-2'), repoById(), ...githubHandlers(), ...imageHandlers());
+    await syncOnly();
+
+    // 掲載の記録だけが、その起動で記録しない。
+    class SkipListingBudget extends Budget {
+      private skipped = false;
+      override canQuery(count = 1): boolean {
+        if (count === 3 && !this.skipped) {
+          this.skipped = true;
+          return false;
+        }
+        return super.canQuery(count);
+      }
+    }
+    // 同じ起動の照会でマルウェアと判定し、その後の同期でマルウェアの配布物を別の配布物に差し替える。
+    network.resetHandlers();
+    network.use(
+      malwareFound(),
+      ...latestRelease(8102, `sha256:${'cd'.repeat(32)}`, 'etag-3'),
+      repoById(),
+      ...githubHandlers(),
+      ...imageHandlers(),
+      ...downloadHandlers(),
+      ...releaseCheckHandlers(),
+    );
+    await runCron(env, new SkipListingBudget());
+    // 同じ起動の同期が、マルウェアの配布物の行を消したことを確かめる。消えていなければ、このテストは記録の時点を確かめられない。
+    expect(await env.DB.prepare('SELECT 1 FROM assets WHERE github_asset_id = 8101').first()).toBeNull();
+    expect(await reasonOf(7002)).toBe('malicious');
+    expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
+  });
+
+  it('掲載中の版から配布物の行が消えた後に、照会し直しでマルウェアと判定しても、版を記録してプラグインを止める', async () => {
+    await registerFixture();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    // 同期がリリースから外された配布物の行を消した状態にする。同じ版の掲載が続くため、掲載の期間の行は開いたまま残る。
+    await env.DB.prepare('DELETE FROM assets WHERE github_asset_id = 8001').run();
+    // 照会し直しの間隔を過ぎた掲載中の配布物を、この配布物だけにする。
+    const digest = `sha256:${'d1'.repeat(32)}`;
+    await env.DB.prepare("UPDATE scans SET result = 'not_found', scanned_at = ? WHERE digest != ?")
+      .bind(new Date().toISOString(), digest)
+      .run();
+    await env.DB.prepare("UPDATE scans SET result = 'not_found', scanned_at = '2026-01-01T00:00:00Z' WHERE digest = ?")
+      .bind(digest)
+      .run();
+
+    network.use(
+      malwareFound(),
+      http.get(
+        `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`,
+        () => new HttpResponse(null, { status: 304 }),
+      ),
+      repoById(),
+      ...githubHandlers(),
+      ...imageHandlers(),
+      ...downloadHandlers(),
+      ...releaseCheckHandlers(),
+    );
+    await runCron(env);
+    expect(await reasonOf(7001)).toBe('malicious');
+    expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
+  });
 });
 
 describe('止めた版がある間の概要の固定', () => {

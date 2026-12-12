@@ -64,6 +64,20 @@ interface PendingScan {
 // 掲載中の配布物を MalwareBazaar へ照会し直す間隔。
 const RESCAN_AFTER_DAYS = 7;
 
+// マルウェアを検出した版を記録する。照会の結果を書く batch と掲載の記録の 2 か所で使う。
+// 配布物の行に加えて掲載の期間の行とも結合し、掲載していた版から外された配布物でも、その版を記録する。
+// 管理者が先に止めた版でも、理由をマルウェアに書き換える。理由が admin のままだと、配布物がリリースから
+// 外されたときにプラグインの停止が解けるため (掲載状態の maliciousRecorded)。告知の文と止めた日時は残す。
+// SELECT の JOIN の ON と ON CONFLICT を区別できるよう、WHERE true を置く (SQLite の UPSERT の制約)。
+const RECORD_MALICIOUS_RELEASES = `INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, suspended_at)
+   SELECT DISTINCT r.plugin_id, r.github_release_id, r.tag, 'malicious', ?
+   FROM releases r
+   JOIN (SELECT release_id, digest FROM assets UNION SELECT github_release_id, digest FROM listing_periods) a
+     ON a.release_id = r.github_release_id
+   JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' AND s.result = 'malicious'
+   WHERE true
+   ON CONFLICT (github_release_id) DO UPDATE SET reason = 'malicious'`;
+
 async function runScans(env: Env, budget: Budget, report: CronReport): Promise<void> {
   const key = env.MALWAREBAZAAR_AUTH_KEY;
   // 鍵が無いときは照会しない。結果は検査待ちのまま残り、検査済みとは表示されない。
@@ -106,6 +120,8 @@ async function runScans(env: Env, budget: Budget, report: CronReport): Promise<v
     }
   }
   if (updates.length > 0) {
+    // 同じ起動の同期が配布物の行を消す前に、マルウェアを検出した版を記録する。
+    updates.push(env.DB.prepare(RECORD_MALICIOUS_RELEASES).bind(now()));
     budget.takeD1Query();
     await env.DB.batch(updates);
   }
@@ -540,19 +556,7 @@ export async function recordListings(env: Env, budget: Budget): Promise<void> {
   if (!budget.canQuery(3)) return;
   const timestamp = now();
   budget.takeD1Query();
-  await env.DB.prepare(
-    // 管理者が先に止めた版でも、理由をマルウェアに書き換える。理由が admin のままだと、配布物がリリースから
-    // 外されたときにプラグインの停止が解けるため (掲載状態の maliciousRecorded)。告知の文と止めた日時は残す。
-    // SELECT の JOIN の ON と ON CONFLICT を区別できるよう、WHERE true を置く (SQLite の UPSERT の制約)。
-    `INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, suspended_at)
-     SELECT DISTINCT r.plugin_id, r.github_release_id, r.tag, 'malicious', ?
-     FROM releases r JOIN assets a ON a.release_id = r.github_release_id
-     JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' AND s.result = 'malicious'
-     WHERE true
-     ON CONFLICT (github_release_id) DO UPDATE SET reason = 'malicious'`,
-  )
-    .bind(timestamp)
-    .run();
+  await env.DB.prepare(RECORD_MALICIOUS_RELEASES).bind(timestamp).run();
   budget.takeD1Query();
   const views = await loadAllViews(env);
   const statements: D1PreparedStatement[] = [];
