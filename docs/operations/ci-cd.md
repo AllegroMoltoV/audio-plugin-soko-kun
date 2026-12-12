@@ -178,7 +178,7 @@ npx wrangler secret put DISCORD_WEBHOOK_URL --env production
 | `skipped_no_pending` | 検証を待つ配布物が無いため起動しなかった。`macosVerifyDispatch` では、macOS の判定を待つ配布物が無い |
 | `skipped_no_token` | `GITHUB_DISPATCH_TOKEN` が設定されていない |
 | `failed_<状態コード>` | GitHub API が失敗を返した。期限切れや権限の不足では `failed_401` か `failed_403` になる |
-| `failed_network` | GitHub API へ接続できなかった |
+| `failed_network` | GitHub API へ接続できなかった。待ちの有無を確かめる D1 の読み込みの失敗も含む |
 
 起動に失敗し続けると、証明の検証は予備の schedule が動作したときにしか進みません。このとき、管理コマンド `npm run admin -- pending --remote` の `attestations_waiting`・`contents_waiting`・`macos_waiting` が 0 より大きいまま残ります。本番のログは、次のコマンドで追えます。
 

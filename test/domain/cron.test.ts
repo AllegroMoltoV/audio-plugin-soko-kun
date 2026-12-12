@@ -1371,6 +1371,42 @@ describe('定期処理の異常の判定', () => {
   });
 });
 
+describe('定期処理が例外で終わる起動の通知', () => {
+  const WEBHOOK = 'https://discord.com/api/webhooks/123/token-for-test';
+
+  it('同期より前の段で例外が出ても、管理者へ知らせてから例外を投げる', async () => {
+    const contents: string[] = [];
+    network.use(
+      http.post(WEBHOOK, async ({ request }) => {
+        contents.push(((await request.json()) as { content: string }).content);
+        return HttpResponse.json({ id: '1' });
+      }),
+    );
+    // 同期より前の 4 段の最後の、画像の縮小版の読み込みで、コードの不具合のような例外を起こす。
+    const db = new Proxy(env.DB, {
+      get(target, property) {
+        if (property === 'prepare') {
+          return (sql: string) => {
+            if (sql.includes('i.blob_sha AS sha')) throw new TypeError('broken query https://example.invalid/secret');
+            return target.prepare(sql);
+          };
+        }
+        const value = Reflect.get(target, property) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    await expect(runCron({ ...env, DB: db, DISCORD_WEBHOOK_URL: WEBHOOK } as unknown as typeof env)).rejects.toThrow(
+      'broken query',
+    );
+    expect(contents).toHaveLength(1);
+    expect(contents[0]).toContain('定期処理が例外で終わりました: TypeError');
+    expect(contents[0]).not.toContain('example.invalid');
+    expect(await env.DB.prepare("SELECT key FROM admin_notifications WHERE key = 'h:error'").first('key')).toBe(
+      'h:error',
+    );
+  });
+});
+
 describe('新しい版の検査の無料枠の待ち', () => {
   it('無料枠が戻る時刻までは、レビューだけが残った版を選ばず、試行の回数も進めない', async () => {
     await registerFixture();
