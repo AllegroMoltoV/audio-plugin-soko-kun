@@ -44,7 +44,7 @@ export const CRITERIA: Criterion[] = [
     kind: 'condition',
     judgedBy: 'rule',
     title: 'Every release file has a build provenance attestation',
-    fix: 'Add actions/attest-build-provenance to the job that creates the release, with subject-checksums covering every release file, and grant id-token: write and attestations: write. Then publish a new release.',
+    fix: 'Add actions/attest-build-provenance to a job in the workflow run for the release tag, such as the job that creates the release, with subject-checksums covering every release file, and grant id-token: write and attestations: write. Then publish a new release.',
   },
   {
     id: 'plugin-content',
