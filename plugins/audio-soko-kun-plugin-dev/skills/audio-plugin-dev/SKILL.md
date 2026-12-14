@@ -64,7 +64,7 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 6. Release
 
-- Before each release, `submit_plugin` in `check` mode has been run and the author has seen the result.
+- Before each release, the author has seen the result of `submit_plugin` in `check` mode, or chosen to release without it when check mode is unavailable.
 - The repository is public, the release is immutable, and every release file has a build provenance attestation from the workflow run for the release tag (`attestation`, `immutable-release`).
 - The release archives are zip files that contain the plugin bundles and no VST 2 plugin (`distribution-format`, `plugin-content`, `no-vst2`), and the tag is on a commit of the default branch (`tag-not-on-default-branch`).
 - The default branch accepts changes only through pull requests and cannot be force-pushed or deleted (`repository-protection`).
