@@ -228,6 +228,7 @@ describe('Web', () => {
     await register();
     await markListable(env.DB);
     const internalId = `${OWNER}/${REPO}`.toLowerCase();
+    await env.DB.prepare("UPDATE plugins SET images_tag = 'commit:' || (SELECT commit_sha FROM releases)").run();
     await env.DB.prepare(
       "INSERT INTO plugin_images (plugin_id, kind, blob_sha, content_type, width, height, bytes, fetched_at) VALUES (?, 'logo', 'x', 'image/png', 64, 64, ?, '2026-11-09T00:00:00Z')",
     )
@@ -309,7 +310,12 @@ describe('Web', () => {
     expect((await SELF.fetch(url)).status).toBe(404);
 
     await markListable(env.DB);
+    await env.DB.prepare("UPDATE plugins SET images_tag = 'v1.0.1'").run();
+    expect((await SELF.fetch(url)).status).toBe(404);
+    await env.DB.prepare("UPDATE plugins SET images_tag = 'commit:' || (SELECT commit_sha FROM releases)").run();
+    expect((await SELF.fetch(`${url}?v=stale`)).status).toBe(404);
     const listed = await SELF.fetch(url);
+    expect(listed.headers.get('Cache-Control')).toContain('no-cache');
     expect(listed.status).toBe(200);
     expect(listed.headers.get('Content-Type')).toBe('image/png');
     expect(listed.headers.get('X-Content-Type-Options')).toBe('nosniff');
@@ -323,6 +329,7 @@ describe('Web', () => {
   it('検査待ちのプラグインの説明の画像と表示用の静止画は 404 にする', async () => {
     await register();
     const id = `${OWNER}/${REPO}`.toLowerCase();
+    await env.DB.prepare("UPDATE plugins SET images_tag = 'commit:' || (SELECT commit_sha FROM releases)").run();
     await env.DB.prepare(
       "INSERT INTO plugin_images (plugin_id, kind, blob_sha, content_type, width, height, bytes, fetched_at) VALUES (?, 'image', 'g1', 'image/gif', 640, 360, ?, '2026-11-09T00:00:00Z')",
     )
@@ -353,6 +360,7 @@ describe('Web', () => {
     await register();
     await markListable(env.DB);
     const id = `${OWNER}/${REPO}`.toLowerCase();
+    await env.DB.prepare("UPDATE plugins SET images_tag = 'commit:' || (SELECT commit_sha FROM releases)").run();
     await env.DB.prepare(
       "INSERT INTO plugin_images (plugin_id, kind, blob_sha, content_type, width, height, bytes, fetched_at) VALUES (?, 'image', 'g1', 'image/gif', 640, 360, ?, '2026-11-09T00:00:00Z')",
     )
@@ -370,6 +378,11 @@ describe('Web', () => {
       .bind(id, new Uint8Array([1]))
       .run();
     const after = await page();
+    const preview = `${ORIGIN}/plugins/${OWNER}/${REPO}/preview`;
+    expect((await SELF.fetch(`${preview}?v=stale`)).status).toBe(404);
+    await env.DB.prepare("UPDATE releases SET commit_sha = 'different'").run();
+    expect((await SELF.fetch(`${preview}?v=g1`)).status).toBe(404);
+    expect(await page()).not.toContain('/image?v=g1');
     expect(after).toMatch(/<summary><img src="\/plugins\/[^"]+\/preview\?v=g1"/);
     expect(after).toMatch(/<img src="\/plugins\/[^"]+\/image\?v=g1"[^>]*loading="lazy"/);
   });

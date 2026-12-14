@@ -198,7 +198,7 @@ export const es419: Record<PageKey, PageContent> = {
             ],
           },
           'Esta plataforma no acepta SVG, que puede contener scripts; por eso, usa la extensión png, jpg, jpeg, gif o webp.',
-          'Esta plataforma obtiene las imágenes en la etiqueta de la versión más reciente; por eso, publica una nueva versión después de cambiar una imagen.',
+          'Después de cambiar una imagen, publica una nueva versión. La plataforma sincroniza las imágenes cuando esa versión aparece en el catálogo.',
           'Esta plataforma no muestra imágenes que no cumplen estas condiciones; por eso, revisa las condiciones si una imagen no aparece.',
         ],
       },

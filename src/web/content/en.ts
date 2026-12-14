@@ -198,7 +198,7 @@ export const en: Record<PageKey, PageContent> = {
             ],
           },
           'This platform does not accept SVG, which can contain scripts, so use the extension png, jpg, jpeg, gif, or webp.',
-          'This platform takes the images at the tag of the latest release, so publish a new release after you change an image.',
+          'Publish a new release after changing an image. The platform syncs the images once that release is listed.',
           'This platform does not show images that do not meet these conditions, so check the conditions if an image does not appear.',
         ],
       },

@@ -95,3 +95,6 @@ export function checkImage(kind: ImageKind, fileName: string, bytes: Uint8Array)
   if (info.width > limit.maxSide || info.height > limit.maxSide) return null;
   return info;
 }
+
+// タグ名に使えない「:」で、既存の images_tag に残るタグと区別する。
+export const imageSource = (commit: string) => `commit:${commit}`;

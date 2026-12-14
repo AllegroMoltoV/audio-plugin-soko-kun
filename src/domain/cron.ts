@@ -5,7 +5,7 @@ import { PENDING_MACOS_BINDINGS, PENDING_MACOS_FROM } from '../checks/macos-rout
 import { PENDING_CHECKS_BINDINGS, PENDING_CHECKS_FROM, PENDING_SCANS_FROM } from '../checks/route';
 import type { Env } from '../env';
 import { GitHubClient, GitHubError, type GitHubRelease } from '../github';
-import { checkImage, expectedType, IMAGE_LIMITS, type ImageKind } from '../images';
+import { checkImage, expectedType, IMAGE_LIMITS, type ImageKind, imageSource } from '../images';
 import { runPreviews } from '../previews';
 import { ScannerRateLimitedError, type ScanOutcome, scanWithMalwareBazaar } from '../scanners';
 import { runTranslations } from '../translate';
@@ -134,7 +134,7 @@ interface SyncRow {
   repo: string;
   releases_etag: string | null;
   images_tag: string | null;
-  latest_tag: string | null;
+  listed_commit: string | null;
   latest_release_id: number | null;
   // 止めていない版で最後に掲載したものより新しく、まだ掲載していない版か止めた版がある。この間は概要を追従させない (ADR 0013)。
   has_pending_or_suspended: number;
@@ -143,7 +143,7 @@ interface SyncRow {
 // プラグイン 1 件の同期に必要な外部呼び出しの最大数: リポジトリ、リリース、コミットの解決、画像の一覧とダウンロード 2 件。
 export const SYNC_COST = 6;
 // 同期 1 件の D1 のクエリの上限。
-export const SYNC_QUERIES = 3;
+export const SYNC_QUERIES = 2;
 // 成功を挟まずにこの件数のプラグインの同期が GitHub の利用不可 (5xx など) で続けて失敗したら、GitHub 全体の障害とみなして
 // その起動の同期を止める。
 export const SYNC_OUTAGE_FAILURES = 3;
@@ -229,16 +229,14 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
       ),
     );
   }
-  let latestTag = row.latest_tag;
   if (latest?.release) {
     const saved = await releaseStatements(env, budget, github, row.id, repo.owner.login, repo.name, latest.release);
-    if (saved.length > 0) latestTag = latest.release.tag_name;
     statements.push(...saved);
     statements.push(env.DB.prepare('UPDATE plugins SET releases_etag = ? WHERE id = ?').bind(latest.etag, row.id));
   }
-  // 画像は最新リリースのタグの時点のものを使う。タグが変わったときだけ取得し直し、外部呼び出しを抑える。
-  if (latestTag && latestTag !== row.images_tag) {
-    statements.push(...(await imageStatements(env, budget, github, row.id, repo.owner.login, repo.name, latestTag)));
+  // 掲載期間の記録は同期後に更新される。配信時にも現在の掲載コミットと照合する。
+  if (row.listed_commit && imageSource(row.listed_commit) !== row.images_tag) {
+    statements.push(...(await imageStatements(env, github, row.id, repo.owner.login, repo.name, row.listed_commit)));
   }
   statements.push(
     env.DB.prepare('UPDATE plugins SET updated_at = ?, last_synced_at = ? WHERE id = ?').bind(
@@ -314,19 +312,13 @@ const IMAGE_DIR = '.audio-soko-kun';
 
 async function imageStatements(
   env: Env,
-  budget: Budget,
   github: GitHubClient,
   pluginId: string,
   owner: string,
   repo: string,
-  tag: string,
+  commit: string,
 ): Promise<D1PreparedStatement[]> {
-  const entries = (await github.listDirectory(owner, repo, IMAGE_DIR, tag)) ?? [];
-  budget.takeD1Query();
-  const stored = await env.DB.prepare('SELECT kind, blob_sha FROM plugin_images WHERE plugin_id = ?')
-    .bind(pluginId)
-    .all<{ kind: ImageKind; blob_sha: string }>();
-  const storedSha = new Map(stored.results.map((row) => [row.kind, row.blob_sha]));
+  const entries = (await github.listDirectory(owner, repo, IMAGE_DIR, commit)) ?? [];
   const statements: D1PreparedStatement[] = [];
   const remove = (kind: ImageKind) =>
     env.DB.prepare('DELETE FROM plugin_images WHERE plugin_id = ? AND kind = ?').bind(pluginId, kind);
@@ -336,11 +328,10 @@ async function imageStatements(
       statements.push(remove(kind));
       continue;
     }
-    if (storedSha.get(kind) === entry.sha) continue;
     // 一覧の大きさで上限を超えるものは、ダウンロードせずに外す。
     const bytes =
       entry.size <= IMAGE_LIMITS[kind].maxBytes
-        ? await github.getFileBytes(owner, repo, IMAGE_DIR, entry.name, tag, IMAGE_LIMITS[kind].maxBytes)
+        ? await github.getFileBytes(owner, repo, IMAGE_DIR, entry.name, commit, IMAGE_LIMITS[kind].maxBytes)
         : null;
     const info = bytes ? checkImage(kind, entry.name, bytes) : null;
     if (!bytes || !info) {
@@ -356,7 +347,7 @@ async function imageStatements(
       ).bind(pluginId, kind, entry.sha, info.type, info.width, info.height, bytes, now()),
     );
   }
-  statements.push(env.DB.prepare('UPDATE plugins SET images_tag = ? WHERE id = ?').bind(tag, pluginId));
+  statements.push(env.DB.prepare('UPDATE plugins SET images_tag = ? WHERE id = ?').bind(imageSource(commit), pluginId));
   return statements;
 }
 
@@ -406,7 +397,8 @@ export async function runSync(env: Env, budget: Budget, report: CronReport): Pro
   const { results } = await env.DB.prepare(
     // 掲載終了のプラグインも同期し、GitHub で公開に戻れば掲載の判定へ戻す。一時的な 404 で恒久に外さないため。
     `SELECT p.id, p.github_repo_id, p.owner, p.repo, p.releases_etag, p.images_tag,
-       (SELECT r.tag FROM releases r WHERE r.plugin_id = p.id ORDER BY r.published_at DESC LIMIT 1) AS latest_tag,
+       (SELECT r.commit_sha FROM listing_periods l JOIN releases r ON r.github_release_id = l.github_release_id
+         WHERE l.plugin_id = p.id AND l.ended_at IS NULL LIMIT 1) AS listed_commit,
        (SELECT r.github_release_id FROM releases r WHERE r.plugin_id = p.id ORDER BY r.published_at DESC LIMIT 1)
          AS latest_release_id,
        -- 止めていない版で最後に掲載したものより新しい、確認待ちの版か止めた版。止めた版は、掲載していた版も含む。
