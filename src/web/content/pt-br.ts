@@ -198,7 +198,7 @@ export const ptBR: Record<PageKey, PageContent> = {
             ],
           },
           'Esta plataforma não aceita SVG, que pode conter scripts; por isso, use a extensão png, jpg, jpeg, gif ou webp.',
-          'Esta plataforma obtém as imagens na tag da versão mais recente; por isso, publique uma nova versão depois de alterar uma imagem.',
+          'Depois de alterar uma imagem, publique uma nova versão. A plataforma sincroniza as imagens após a inclusão dessa versão no catálogo.',
           'Esta plataforma não exibe imagens que não atendem a essas condições; por isso, verifique as condições se uma imagem não aparecer.',
         ],
       },

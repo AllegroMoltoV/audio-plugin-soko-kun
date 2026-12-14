@@ -293,13 +293,15 @@ app.get('/', async (c) => {
 for (const kind of ['logo', 'image', 'preview'] as const) {
   app.get(`/plugins/:owner/:repo/${kind}`, async (c) => {
     const id = `${c.req.param('owner')}/${c.req.param('repo')}`;
-    const image = kind === 'preview' ? await getPluginPreview(c.env, id) : await getPluginImage(c.env, id, kind);
+    const version = c.req.query('v');
+    const image =
+      kind === 'preview' ? await getPluginPreview(c.env, id, version) : await getPluginImage(c.env, id, kind, version);
     if (!image) return c.notFound();
     return c.body(image.bytes, 200, {
       'Content-Type': image.contentType,
       'Content-Disposition': 'inline',
-      // URL のクエリに blob の SHA を付けるため、画像が変われば別の URL になる。
-      'Cache-Control': 'public, max-age=86400',
+      // 掲載停止や差し戻しを反映するため、同じ URL でも再検証する。
+      'Cache-Control': 'no-cache',
     });
   });
 }

@@ -1,5 +1,6 @@
 // 検索と詳細表示のためのデータ読み出し。掲載状態はここで算出し、掲載中のものだけを一覧に出す。
 import type { Env } from '../env';
+import { imageSource } from '../images';
 import { detectLang, type TranslationLang } from '../translate';
 import { isDeclared, NO_PRICING, type Pricing, storedNameAndAssets, storedPricing } from './declaration';
 import {
@@ -139,6 +140,7 @@ interface PluginRow {
   suspended_reason: string | null;
   removed: number;
   images_hidden: number;
+  images_tag: string | null;
   owner_changed_at: string | null;
   readme_held: number;
   created_at: string;
@@ -630,7 +632,10 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
         .map((id) => releaseById.get(id))
         .filter((release): release is ReleaseRow => release !== undefined)
         .map((release) => ({ tag: release.tag, publishedAt: release.published_at })),
-      images: plugin.images_hidden === 1 ? {} : (imagesByPlugin.get(plugin.id) ?? {}),
+      images:
+        plugin.images_hidden || !listed || plugin.images_tag !== imageSource(listed.commit_sha)
+          ? {}
+          : (imagesByPlugin.get(plugin.id) ?? {}),
       downloads: downloadsOf(snapshotsByPlugin.get(plugin.id) ?? []),
       suspendedReleases: suspendedByPlugin.get(plugin.id) ?? [],
       createdAt: plugin.created_at,
@@ -768,11 +773,15 @@ export async function getPluginImage(
   env: Env,
   id: string,
   kind: 'logo' | 'image',
+  version?: string,
 ): Promise<{ contentType: string; bytes: ArrayBuffer } | null> {
   const view = await getPluginView(env, id);
-  if (view?.status !== 'listed' || !view.images[kind]) return null;
-  const row = await env.DB.prepare('SELECT content_type, bytes FROM plugin_images WHERE plugin_id = ? AND kind = ?')
-    .bind(view.internalId, kind)
+  const image = view?.images[kind];
+  if (view?.status !== 'listed' || !image || (version !== undefined && version !== image.sha)) return null;
+  const row = await env.DB.prepare(
+    'SELECT content_type, bytes FROM plugin_images WHERE plugin_id = ? AND kind = ? AND blob_sha = ?',
+  )
+    .bind(view.internalId, kind, image.sha)
     .first<{ content_type: string; bytes: ArrayBuffer | number[] }>();
   if (!row) return null;
   const bytes = Array.isArray(row.bytes) ? new Uint8Array(row.bytes).buffer : row.bytes;
@@ -783,10 +792,11 @@ export async function getPluginImage(
 export async function getPluginPreview(
   env: Env,
   id: string,
+  version?: string,
 ): Promise<{ contentType: string; bytes: ArrayBuffer } | null> {
   const view = await getPluginView(env, id);
   const image = view?.images.image;
-  if (view?.status !== 'listed' || !image?.preview) return null;
+  if (view?.status !== 'listed' || !image?.preview || (version !== undefined && version !== image.sha)) return null;
   const row = await env.DB.prepare('SELECT bytes FROM plugin_image_previews WHERE plugin_id = ? AND source_sha = ?')
     .bind(view.internalId, image.sha)
     .first<{ bytes: ArrayBuffer | number[] }>();

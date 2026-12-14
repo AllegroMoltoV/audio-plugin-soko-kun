@@ -825,8 +825,67 @@ describe('runCron の同期の失敗', () => {
 });
 
 describe('runCron の画像の取得', () => {
-  it('条件に合う画像だけを保存し、タグが変わらなければ取得し直さない', async () => {
+  it('保留中は旧版のロゴを維持し、承認後の削除と差し戻しに追従する', async () => {
     await registerFixture();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    const old = await env.DB.prepare('SELECT commit_sha FROM releases').first<string>('commit_sha');
+    const refs: string[] = [];
+    let fail = false;
+    network.use(
+      ...newerRelease({
+        id: 7002,
+        immutable: true,
+        tag: 'v1.2.0',
+        publishedAt: '2026-11-01T00:00:00Z',
+        assetId: 8101,
+        digest: `sha256:${'ab'.repeat(32)}`,
+        etag: 'etag-2',
+      }),
+      repoById(),
+      ...githubHandlers(),
+      http.get('https://api.github.com/repos/:owner/:repo/contents/.audio-soko-kun', ({ request }) => {
+        const ref = new URL(request.url).searchParams.get('ref') ?? '';
+        refs.push(ref);
+        if (fail) return new HttpResponse(null, { status: 503 });
+        return HttpResponse.json(ref === old ? [{ name: 'logo.png', type: 'file', size: 64, sha: 'old' }] : []);
+      }),
+      http.get('https://api.github.com/repos/:owner/:repo/contents/.audio-soko-kun/logo.png', ({ request }) => {
+        refs.push(new URL(request.url).searchParams.get('ref') ?? '');
+        return new HttpResponse(png(64, 64));
+      }),
+    );
+    const logo = async () => (await loadAllViews(env))[0]?.images.logo?.sha;
+    await syncOnly();
+    expect(refs).toEqual([old, old]);
+    await markListable(env.DB);
+    await env.DB.prepare("UPDATE release_checks SET diff_state = 'held' WHERE github_release_id = 7002").run();
+    await recordListings(env, new Budget());
+    await syncOnly();
+    expect(await logo()).toBe('old');
+    await env.DB.prepare(
+      "UPDATE release_checks SET admin_approved_at = '2026-11-02' WHERE github_release_id = 7002",
+    ).run();
+    await recordListings(env, new Budget());
+    expect((await loadAllViews(env))[0]?.listedRelease?.tag).toBe('v1.2.0');
+    expect(await logo()).toBeUndefined();
+    await syncOnly();
+    expect(refs.at(-1)).toBe('4a3b2c1000000000000000000000000000000000');
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM plugin_images').first('n')).toBe(0);
+    await suspendRelease(7002);
+    await recordListings(env, new Budget());
+    fail = true;
+    await syncOnly();
+    expect(await logo()).toBeUndefined();
+    fail = false;
+    await syncOnly();
+    expect(await logo()).toBe('old');
+  });
+
+  it('掲載コミットの有効な画像だけを保存し、同じコミットでは再取得しない', async () => {
+    await registerFixture();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
     const calls: string[] = [];
     network.use(
       repoById(),

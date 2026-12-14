@@ -53,7 +53,7 @@ OAuth のクライアント・認可・トークンの情報は D1 ではなく 
 | `removed` | INTEGER | NOT NULL、既定値 0 | 1 のとき、GitHub でリポジトリが削除または非公開になった |
 | `submitter_github_id` | INTEGER | NOT NULL | 登録者の GitHub のユーザー ID |
 | `releases_etag` | TEXT | | リリース一覧の取得で使う ETag |
-| `images_tag` | TEXT | | 最後に画像を取得したときのリリースのタグ |
+| `images_tag` | TEXT | | 画像を同期したコミットを `commit:<SHA>` で記録する。掲載コミットと一致しない画像を配信しない |
 | `images_hidden` | INTEGER | NOT NULL、既定値 0 | 1 のとき、管理者の判断で画像を表示も配信もしない |
 | `created_at` | TEXT | NOT NULL | 登録日時 |
 | `updated_at` | TEXT | NOT NULL | 行の更新日時。画面の「更新日」には使わない |
@@ -407,7 +407,7 @@ VST 2 のエントリーポイントを 1 件でも検出した版は、ほか�
 | --- | --- | --- | --- |
 | `plugin_id` | TEXT | 主キーの一部、`plugins.id` を参照、親の削除で連鎖削除 | プラグイン ID |
 | `kind` | TEXT | 主キーの一部、`logo`・`image` のいずれか | 画像の種類 |
-| `blob_sha` | TEXT | NOT NULL | GitHub の blob の SHA。変わったときだけダウンロードし直す |
+| `blob_sha` | TEXT | NOT NULL | GitHub の blob の SHA。画像の URL と配信内容の照合に使う |
 | `content_type` | TEXT | NOT NULL | `image/png`・`image/jpeg`・`image/gif`・`image/webp` のいずれか。先頭のバイト列から判定した値 |
 | `width` | INTEGER | NOT NULL | 幅の px 数 |
 | `height` | INTEGER | NOT NULL | 高さの px 数 |
