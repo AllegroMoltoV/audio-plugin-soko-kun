@@ -234,7 +234,7 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
     statements.push(...saved);
     statements.push(env.DB.prepare('UPDATE plugins SET releases_etag = ? WHERE id = ?').bind(latest.etag, row.id));
   }
-  // 掲載期間の記録は同期後に更新される。配信時にも現在の掲載コミットと照合する。
+  // 同期前に記録した掲載コミットを配信時にも照合する。
   if (row.listed_commit && imageSource(row.listed_commit) !== row.images_tag) {
     statements.push(...(await imageStatements(env, github, row.id, repo.owner.login, repo.name, row.listed_commit)));
   }

@@ -407,7 +407,7 @@ VST 2 のエントリーポイントを 1 件でも検出した版は、ほか�
 | --- | --- | --- | --- |
 | `plugin_id` | TEXT | 主キーの一部、`plugins.id` を参照、親の削除で連鎖削除 | プラグイン ID |
 | `kind` | TEXT | 主キーの一部、`logo`・`image` のいずれか | 画像の種類 |
-| `blob_sha` | TEXT | NOT NULL | GitHub の blob の SHA。変わったときだけダウンロードし直す |
+| `blob_sha` | TEXT | NOT NULL | GitHub の blob の SHA。画像の URL と配信内容の照合に使う |
 | `content_type` | TEXT | NOT NULL | `image/png`・`image/jpeg`・`image/gif`・`image/webp` のいずれか。先頭のバイト列から判定した値 |
 | `width` | INTEGER | NOT NULL | 幅の px 数 |
 | `height` | INTEGER | NOT NULL | 高さの px 数 |
