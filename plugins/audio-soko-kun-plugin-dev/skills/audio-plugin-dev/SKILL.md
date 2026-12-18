@@ -39,6 +39,7 @@ Before planning, tell the author the following and confirm that it matches their
 - The license is open source and compatible with the dependencies (`open-source-license`, `license-compatibility`).
 - Paid features, paid services, bundled assets, and support pages are decided (`pricing-declaration`).
 - macOS is among the operating systems to list only if its bundles will be signed and notarized (`macos-signing`).
+- Read the current listing guide linked from [references/audio-soko-kun.md](references/audio-soko-kun.md). Agree with the author on the plugin's official display name, logo, and a demonstration image, such as an animated GIF showing the plugin in action.
 - External links such as `supportUrl`, and binary files such as the images in `.audio-soko-kun/`, samples, impulse responses, and presets, are in the first listed release. Adding or changing them later holds the next release for an administrator (`diff-external-link`, `diff-binary-added`).
 
 ### 2. Set up
@@ -64,6 +65,8 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 6. Release
 
+- The listing uses the agreed display name and images. Reuse suitable assets from the README or elsewhere. If an agreed asset is unavailable, discuss alternatives with the author.
+- Before tagging, the listing configuration and image files in the release commit meet the current listing guide.
 - Before each release, the author has seen the result of `submit_plugin` in `check` mode, or chosen to release without it when check mode is unavailable.
 - The repository is public, the release is immutable, and every release file has a build provenance attestation from the workflow run for the release tag (`attestation`, `immutable-release`).
 - The release archives are zip files that contain the plugin bundles and no VST 2 plugin (`distribution-format`, `plugin-content`, `no-vst2`), and the tag is on a commit of the default branch (`tag-not-on-default-branch`).
@@ -72,3 +75,4 @@ Before planning, tell the author the following and confirm that it matches their
 ### 7. List on Audio Plugin Soko-kun
 
 - The plugin is registered and listed, `list_my_plugins` shows no blocker that waits for the author, and the author has seen the review findings and the `notices`.
+- Images sync periodically after a release is listed. Missing images immediately after listing are expected and do not by themselves indicate a bug. Allow time for synchronization, then verify that the public listing shows the agreed display name and images. Report any remaining discrepancy to the author.
