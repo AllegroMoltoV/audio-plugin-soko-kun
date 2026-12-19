@@ -67,7 +67,11 @@ Before planning, tell the author the following and confirm that it matches their
 
 - The listing uses the agreed display name and images. Reuse suitable assets from the README or elsewhere. If an agreed asset is unavailable, discuss alternatives with the author.
 - Before tagging, the listing configuration and image files in the release commit meet the current listing guide.
-- Before each release, the author has seen the result of `submit_plugin` in `check` mode, or chosen to release without it when check mode is unavailable.
+- Before each release, run `submit_plugin` in `check` mode and show the author the results.
+- If completing the check requires waiting or retrying later, immediately ask the author to choose between:
+  - Waiting for the check to complete or become available.
+  - Proceeding with the release without the completed check.
+- Explain any known waiting time and the risk of publishing without a completed check. Do not wait, schedule a retry, or proceed without the author's choice.
 - The repository is public, the release is immutable, and every release file has a build provenance attestation from the workflow run for the release tag (`attestation`, `immutable-release`).
 - The release archives are zip files that contain the plugin bundles and no VST 2 plugin (`distribution-format`, `plugin-content`, `no-vst2`), and the tag is on a commit of the default branch (`tag-not-on-default-branch`).
 - The default branch accepts changes only through pull requests and cannot be force-pushed or deleted (`repository-protection`).
