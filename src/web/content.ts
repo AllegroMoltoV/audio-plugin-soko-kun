@@ -18,12 +18,7 @@ export type PageKey = (typeof PAGE_KEYS)[number];
 // important は、作者向けの最重要の文 (掲載すると誰でも無料で入手でき、商用利用できる) を枠で囲んで置く位置。
 // 文と枠の見出しは UI の辞書 (i18n.ts の pricing.authorImportant) から取り、本家と同じ文にそろえる。
 export type Block =
-  | string
-  | { code: string }
-  | { list: string[] }
-  | { contact: true }
-  | { formats: string }
-  | { important: true };
+  string | { code: string } | { list: string[] } | { contact: true } | { formats: string } | { important: true };
 
 export interface PageContent {
   title: string;

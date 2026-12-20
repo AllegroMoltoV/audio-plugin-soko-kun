@@ -63,9 +63,7 @@ export interface Declaration {
 }
 
 export type ParsedDeclaration =
-  | { state: 'missing' }
-  | { state: 'invalid' }
-  | { state: 'parsed'; declaration: Declaration };
+  { state: 'missing' } | { state: 'invalid' } | { state: 'parsed'; declaration: Declaration };
 
 export type DeclarationState = 'missing' | 'ok' | 'no_declared_assets' | 'mismatch';
 
