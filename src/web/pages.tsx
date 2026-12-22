@@ -889,6 +889,11 @@ export const StaticPage: FC<{
         {section.paragraphs.map((block) => (
           <BlockView block={block} origin={origin} t={t} lang={lang} />
         ))}
+        {anchorMcp && index === 1 && (
+          <p>
+            <a href="https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/audio-plugin-soko-kun">Glama</a>
+          </p>
+        )}
       </section>
     ))}
   </>
