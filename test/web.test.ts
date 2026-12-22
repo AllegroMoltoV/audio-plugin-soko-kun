@@ -24,6 +24,17 @@ async function register(): Promise<void> {
 }
 
 describe('Web', () => {
+  it('全言語で倉庫くんの紹介ページのMCP節だけにGlamaへのリンクを表示する', async () => {
+    const link = 'href="https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/audio-plugin-soko-kun"';
+    for (const lang of LANGS) {
+      const about = await (await SELF.fetch(`${ORIGIN}/about?lang=${lang}`)).text();
+      expect(about.split(link)).toHaveLength(2);
+      expect(about.match(/<section id="mcp">[\s\S]*?<\/section>/)?.[0]).toContain(link);
+      const policy = await (await SELF.fetch(`${ORIGIN}/policy?lang=${lang}`)).text();
+      expect(policy).not.toContain(link);
+    }
+  });
+
   it('GitHub の説明文に含まれる script をエスケープして表示する', async () => {
     await register();
     await markListable(env.DB);
