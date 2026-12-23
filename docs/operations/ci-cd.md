@@ -120,7 +120,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・旧いドメインを指す `LEGACY_HOSTS`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、新しいドメインです。旧いドメインの `routes` は、`LEGACY_HOSTS` で旧いドメインへの要求を `ORIGIN` へ 308 で転送するために残しています。転送は `src/legacy.ts` が行います。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・旧いドメインを指す `LEGACY_HOSTS`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、新しいドメインです。旧いドメインの `routes` は、`LEGACY_HOSTS` で旧いドメインへの要求を `ORIGIN` へ 308 で転送するために残しています。転送は `src/legacy.ts` が行います。検証ワークフローが転送を追わないため、`/internal/checks/` と `/internal/macos-checks/` への要求を旧ドメインでも直接処理します。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
 
 | 項目 | 値 |
 | --- | --- |
@@ -130,7 +130,7 @@ Dependabot の PR も CI を通してからマージします。
 | KV の binding | `OAUTH_KV` |
 | Cron | `*/15 * * * *` |
 | 本番の `ORIGIN` | `https://audio-soko-kun.a11v.dev` |
-| 本番の `LEGACY_HOSTS` | `audio-soko-kun.allegromoltov.jp`。ここへ来た要求を `ORIGIN` へ 308 で転送する |
+| 本番の `LEGACY_HOSTS` | `audio-soko-kun.allegromoltov.jp`。検証用の受け口を除き、ここへ来た要求を `ORIGIN` へ 308 で転送する |
 | 本番の `AI_GATEWAY_ID` | `soko-kun-ai`。配信プラグイン倉庫くんと共有するゲートウェイで、その支出の上限で 2 つのサービスの Workers AI の費用を止める ([アーキテクチャ](../design/architecture.md)) |
 
 `production` 環境の `database_id` と KV の `id` には、2026-11-14 に作った本番のリソースの ID を書いています。Worker は `production` 環境の名前を付けた `audio-plugin-soko-kun-production` として配備されます。
