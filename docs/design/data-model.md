@@ -431,6 +431,10 @@ VST 2 のエントリーポイントを 1 件でも検出した版は、ほか�
 
 表示用の画像は `/plugins/<owner>/<repo>/preview` で配信します。配信の条件と応答ヘッダーは、説明の画像と同じです。
 
+## stats_publication
+
+統計 Worker の専用入口で全対象の順序・累計・集計日・週間増分をまとめて受け取ります。対象の不一致と古い世代を拒否します。local で倉庫の履歴を読み書きし、freeze で履歴の書き込みを止めます。live で配信済みの結果を読み、現在の掲載条件で絞ります。点検の進捗を plugins.inspected_day と plugins.inspection_attempt に分けて保存します。
+
 ## download_snapshots
 
 プラグインの GitHub でのダウンロード数を、1 日 1 回記録します。

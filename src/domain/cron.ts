@@ -471,9 +471,9 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
   const { results } = await env.DB.prepare(
     `SELECT p.id, p.owner, p.repo, p.readme_state,
        (p.readme_held = 1 OR EXISTS (SELECT 1 FROM listing_periods l WHERE l.plugin_id = p.id AND l.ended_at IS NULL)) AS watch,
-       (SELECT max(d.day) FROM download_snapshots d WHERE d.plugin_id = p.id) AS last_day
+       p.inspected_day AS last_day
      FROM plugins p WHERE p.removed = 0 AND (last_day IS NULL OR last_day < ?)
-     ORDER BY last_day IS NOT NULL, last_day LIMIT ?`,
+     ORDER BY p.inspection_attempt IS NOT NULL, p.inspection_attempt, last_day LIMIT ?`,
   )
     .bind(day, DOWNLOADS_PER_RUN)
     .all<{ id: string; owner: string; repo: string; readme_state: string | null; watch: number }>();
@@ -483,6 +483,7 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
     // README を照合するプラグインは、記録と照合の 2 件がそろって残るときだけ処理する。照合しないまま記録だけが進むと、
     // その日のうちに処理し直されず、照合が抜けるため。
     if (!budget.canFetch(row.watch ? 2 : 1)) break;
+    statements.push(env.DB.prepare('UPDATE plugins SET inspection_attempt=? WHERE id=?').bind(today.getTime(), row.id));
     try {
       const releases = await github.listReleases(row.owner, row.repo);
       const pluginStatements: D1PreparedStatement[] = [];
@@ -492,7 +493,7 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
         .reduce((sum, asset) => sum + (asset.download_count ?? 0), 0);
       pluginStatements.push(
         env.DB.prepare(
-          'INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, ?) ON CONFLICT (plugin_id, day) DO UPDATE SET total = excluded.total',
+          "INSERT INTO download_snapshots (plugin_id, day, total) SELECT ?, ?, ? WHERE (SELECT mode FROM stats_publication)='local' ON CONFLICT (plugin_id, day) DO UPDATE SET total = excluded.total",
         ).bind(row.id, day, total),
       );
       // 同期は最新のリリースしか読まないため、掲載中の版が最新でないときの本文の編集は、ここで 1 日 1 回照合する。
@@ -505,7 +506,10 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
         if (statement) pluginStatements.push(statement);
       }
       // README の取得で次の起動へ回したプラグインを数えないよう、文がそろってから数える。
-      statements.push(...pluginStatements);
+      statements.push(
+        ...pluginStatements,
+        env.DB.prepare('UPDATE plugins SET inspected_day=? WHERE id=?').bind(day, row.id),
+      );
       recorded += 1;
     } catch (error) {
       if (error instanceof GitHubError && error.kind === 'rate_limited') {
@@ -513,16 +517,19 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
         break;
       }
       if (error instanceof BudgetExceededError) throw error;
-      // それ以外の失敗 (403・5xx・形の合わない応答・通信の失敗、ほかの例外) は、そのプラグインを記録せずに次へ進み、
-      // 次回の起動で処理する。記録しなかったプラグインは次の起動でも先頭に来るため、続けて失敗しても止めない。止めると、
-      // 失敗し続けるリポジトリが先頭に並んだときに、ほかのプラグインの記録と README の照合が止まり続ける。
+      // 失敗した対象も試行日時を記録し、未試行の対象を先に処理する。
       console.error(`downloads failed: ${row.id}: ${failureKind(error)}`);
       report.downloadsFailed += 1;
     }
   }
   if (statements.length === 0) return;
   const cutoff = dayOf(new Date(today.getTime() - SNAPSHOT_RETENTION_DAYS * 86_400_000));
-  statements.push(env.DB.prepare('DELETE FROM download_snapshots WHERE day < ?').bind(cutoff));
+  if (recorded > 0)
+    statements.push(
+      env.DB.prepare(
+        "DELETE FROM download_snapshots WHERE day < ? AND (SELECT mode FROM stats_publication)='local'",
+      ).bind(cutoff),
+    );
   budget.takeD1Query();
   await env.DB.batch(statements);
   report.downloadsRecorded = recorded;
