@@ -394,7 +394,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | D10 | 作者への版の状態と再開の目安 | 作者が直す理由があれば、管理者の確認待ちより先に `rejected` にする。Developer ID の署名があり公証済みと判定されない `error` を、試行中も公証の欠けとして示す。`resumesAt` は、通信の検出を待つレビューでは公開から 6 時間の待ちを含め、macOS の判定では中身の検査の後の回を待ち、支出の上限などで待つときはその時刻を返す |
 | D11 | `submit_plugin` の登録の条件 | 不変でないリリース・アーカイブの無いリリース・証明の無い配布物・`digest` の無い配布物だけのリリースを登録しない。タグの時点のライセンスが無い・識別できない・オープンソースでないリポジトリを登録しない。インストーラーを含むリリースは受け付け、インストーラーにも証明を求める。SPDX で非推奨の識別子でも、合格の集合に入れば登録する |
 | D12 | `submit_plugin` の外部呼び出しと書き込み | 管理権限の確認にだけ利用者のトークンを使い、外部呼び出しを 7 件以下に収める。登録の書き込みを 1 回の batch で行い、検査を検査待ちで作る |
-| D13 | 検索と表示の補助 | 概要の機械翻訳の語でも検索できる。名前を変えたプラグインの画像を新しい URL で配信する。説明の GIF を閉じた `details` の中に `loading="lazy"` で置く。週間のランキングは、7 日以上前の記録がたまるまで出さない。canonical は `lang`・`category`・`page` だけを残し、検索語のページは noindex にする |
+| D13 | 検索と表示の補助 | 概要の機械翻訳の語でも検索できる。名前を変えたプラグインの画像を新しい URL で配信する。説明の GIF を閉じた `details` の中に `loading="lazy"` で置く。週間増分が `null` のときはランキングを表示せず、`50` を受け取ると表示する。canonical は `lang`・`category`・`page` だけを残し、検索語のページは noindex にする |
 | D14 | 画像と機械翻訳の整形 | 大きさの上限を超える画像を受け付けない。条件に合う画像の形式と幅と高さを返す。モデルが足した全体の太字の記号を外し、原文の記号は残す。翻訳のハッシュは、モデルと原文だけで作った以前のハッシュと一致しない |
 | D15 | `GET /internal/checks/pending` の一覧 | 中身の検査だけが残る配布物を含める。3 回目の `error` で試行を止めた配布物を含めない |
 | D16 | 保存した宣言の読み直しと、`name` だけの宣言 | 保存して読み直しても、`parsed` のまま同じ内容になる。`name` だけの宣言は、中身の検査が `passed` なら照合を通り、表示名に使う |
@@ -499,7 +499,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | `review/rules.test.ts` | A03・A14・A15・A21 | OBS に固有の判定をオーディオの判定に替える。`no-security-bypass` と `no-terminal-paste` の型の判定を足す |
 | `review/llm.test.ts` の `parseReview` と `reviewPrompt` | A02 から A05・A08 | LLM で判定する項目を `ci-plugin-validation` と `user-data-handling` に替える |
 | `review/quota.test.ts` | A07・D07 | なし |
-| `mcp.test.ts` の機械翻訳の語での検索、`web.test.ts` の名前を変えたプラグインの画像・GIF の遅延読み込み・週間のランキング・canonical と noindex | D13 | なし |
+| `mcp.test.ts` の機械翻訳の語での検索、`web.test.ts` の名前を変えたプラグインの画像・GIF の遅延読み込み・受信した週間増分の表示・canonical と noindex | D13 | 6 日前を除き 8 日前を比較元にする計算を[統計 Worker の試験](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/test/stats.test.js)で検証する |
 | `translate.test.ts` の `acceptTranslation` | X05 | なし |
 | `translate.test.ts` の `unwrapEmphasis` と `translationHash`、`images.test.ts` の大きさの上限と条件に合う画像の値 | D14 | なし |
 | `images.test.ts` の SVG と形式の食い違い | X06 | なし |

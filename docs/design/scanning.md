@@ -212,7 +212,7 @@ Cron Trigger は `*/15 * * * *` で、15 分ごとに起動します。1 回の�
 
 GitHub のレート制限時に点検を中断します。その他の失敗時に試行時刻だけを更新して次の対象へ進みます。レート制限による中断を除き、対象ごとの失敗を `inspectionsFailed` に数えます。同期より先に点検するため、同期の停止による影響を受けません。
 
-週間増分は、最新の記録から、その集計日の 7 日前以前で最も新しい累計を引いた値です。負の差を 0 とし、比較元がない場合は順位を付けません。倉庫は [統計 Worker の計算結果](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/data.md) を使います。案内対象外のインストーラーも合計に含みます。
+[統計 Worker の集計範囲](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/data.md#rankings-and-delivery) は、各倉庫で最後に累計を記録した UTC 日の 15 日前から当日までです。この範囲で最新の累計から、その集計日の 7 日前以前で最も新しい累計を引きます。負の差を 0 とし、比較元がない場合は順位を付けません。案内対象外のインストーラーも合計に含みます。
 
 ### 掲載の後の README の照合
 

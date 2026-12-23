@@ -8,7 +8,7 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 | --- | --- | --- | --- |
 | `ci.yml` | 静的検査とテスト、`.github/scripts/` のスクリプトのテスト、ワークフローの検査、依存の脆弱性の検査 | PR、`main` への push | `contents: read` |
 | `codeql.yml` | CodeQL によるコードの脆弱性の検査 | PR、`main` への push、毎週月曜 04:23 UTC | ワークフローは `contents: read`。ジョブに `security-events: write` と `actions: read` を加える |
-| `deploy.yml` | 本番への D1 のマイグレーションの適用と Worker の配備 | 手動実行 `workflow_dispatch` だけ | `contents: read`。environment `production` の秘密情報を使う |
+| `deploy.yml` | 本番 D1 の移行、Worker の配備、MCP Registry への公開 | 手動実行 `workflow_dispatch` だけ | `contents: read`。`deploy` だけが environment `production` の秘密情報を使う。`publish-registry` だけに `id-token: write` を加える |
 | `verify.yaml` | 配布物の証明の検証とアーカイブの中身の検査、新しい版のソースからの通信の API の検出。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 7・22・37・52 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-verify.yaml` | macOS 向けのバンドルの Developer ID の署名と Apple の公証の判定。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 12・27・42・57 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-signing-probe.yaml` | macOS の署名と公証の判定の方法を、標本の配布物で確かめる検証用のワークフロー | 手動実行 `workflow_dispatch` だけ | `contents: read` |
@@ -38,7 +38,9 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 2. `wrangler d1 migrations apply DB --remote --env production` で、本番の D1 にマイグレーションを適用する。
 3. `wrangler deploy --env production` で Worker を配備する。
 
-ジョブは environment `production` で動作します。配備は同時に 1 つだけ実行し、実行中の配備を取り消しません。
+`deploy` ジョブは environment `production` の承認を受けて動作します。同時に実行する配備を 1 つに制限し、実行中の配備を取り消しません。
+
+配備が成功すると、`publish-registry` ジョブが [MCP Registry への登録](mcp-registry.md) を行います。このジョブに environment の指定はありません。対象の版が未登録の場合だけ、OIDC で認証して公開します。
 
 ### verify.yaml
 
@@ -118,7 +120,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・旧いドメインを指す `LEGACY_HOSTS`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、新しいドメインです。旧いドメインの `routes` は、`LEGACY_HOSTS` で旧いドメインへの要求を `ORIGIN` へ 308 で転送するために残しています。転送は `src/legacy.ts` が行います。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・旧いドメインを指す `LEGACY_HOSTS`・D1 の `database_id`・KV の `id`・Workers AI の binding (`AI`)・独自ドメイン `audio-soko-kun.allegromoltov.jp` と `audio-soko-kun.a11v.dev` の `routes` を設定します。正規の URL である `ORIGIN` は、新しいドメインです。旧いドメインの `routes` は、`LEGACY_HOSTS` で旧いドメインへの要求を `ORIGIN` へ 308 で転送するために残しています。転送は `src/legacy.ts` が行います。検証ワークフローが転送を追わないため、`/internal/checks/` と `/internal/macos-checks/` への要求を旧ドメインでも直接処理します。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書きます。Cron の `triggers`・`observability`・静的アセットの `assets` は、既定の環境から引き継がれます。`assets` の中に書いた静的アセットの binding (`ASSETS`) も、`assets` とともに引き継がれます。
 
 | 項目 | 値 |
 | --- | --- |
@@ -128,7 +130,7 @@ Dependabot の PR も CI を通してからマージします。
 | KV の binding | `OAUTH_KV` |
 | Cron | `*/15 * * * *` |
 | 本番の `ORIGIN` | `https://audio-soko-kun.a11v.dev` |
-| 本番の `LEGACY_HOSTS` | `audio-soko-kun.allegromoltov.jp`。ここへ来た要求を `ORIGIN` へ 308 で転送する |
+| 本番の `LEGACY_HOSTS` | `audio-soko-kun.allegromoltov.jp`。検証用の受け口を除き、ここへ来た要求を `ORIGIN` へ 308 で転送する |
 | 本番の `AI_GATEWAY_ID` | `soko-kun-ai`。配信プラグイン倉庫くんと共有するゲートウェイで、その支出の上限で 2 つのサービスの Workers AI の費用を止める ([アーキテクチャ](../design/architecture.md)) |
 
 `production` 環境の `database_id` と KV の `id` には、2026-11-14 に作った本番のリソースの ID を書いています。Worker は `production` 環境の名前を付けた `audio-plugin-soko-kun-production` として配備されます。
