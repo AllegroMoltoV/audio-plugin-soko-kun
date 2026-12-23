@@ -1,5 +1,5 @@
 // リリースノート (GitHub のリリースの本文) の照合。本文は保存せず、案内の型に当たった行と本文のハッシュだけを保存する。
-// 本文は同期と 1 日 1 回のダウンロード数の記録で受け取る releases の応答に含まれるため、外部呼び出しは増えない。
+// 本文は同期と 日次点検で受け取る releases の応答に含まれるため、外部呼び出しは増えない。
 import { guidanceHits } from '../review/rules';
 
 async function sha256Hex(text: string): Promise<string> {

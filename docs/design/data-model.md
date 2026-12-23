@@ -24,8 +24,8 @@ D1 のテーブルと、掲載状態の算出規則の仕様です。スキー�
 | `plugin_translations` | プラグインと翻訳先の言語の組 1 つにつき 1 行 |
 | `plugin_images` | プラグインと画像の種類の組 1 つにつき 1 行 |
 | `plugin_image_previews` | 説明の画像を持つプラグイン 1 つにつき 1 行 |
-| `stats_publication` | 表示モードと統計 Worker から受信した最新の結果を 1 行で保持 |
-| `download_snapshots` | `local` で記録するプラグインと日付の組 1 つにつき 1 行 |
+| `stats_publication` | 統計 Worker から受信した最新の結果を 1 行で保持 |
+| `download_snapshots` | 復旧用に残す旧履歴。プラグインと日付の組ごとに 1 行 |
 | `release_checks` | 新しい版の検査とレビューの結果。リリース 1 件につき 1 行 |
 | `attestation_checks` | 証明の検証の結果。配布物 1 件につき 1 行。アーカイブでない配布物も含む |
 | `content_checks` | 中身の検査の結果。アーカイブの配布物 1 件につき 1 行 |
@@ -441,15 +441,15 @@ VST 2 のエントリーポイントを 1 件でも検出した版は、ほか�
 | 列 | 内容 |
 | --- | --- |
 | `singleton` | 固定値 1 の主キー |
-| `mode` | `local` で倉庫の履歴を読み書きし、`freeze` で履歴の更新を止めて読み続ける。`live` で受信結果を表示する |
-| `generation` | 最後に受理した世代。初期値 0 の間は `live` に変更できない |
+| `mode` | 復旧用の旧バージョンが参照する列。現行の倉庫では使用しない |
+| `generation` | 最後に受理した世代。初期値 0 は未受信を示す |
 | `entries` | 順位順の JSON 配列。リポジトリ ID・名前・集計日・累計・週間増分を含む |
 
-配信結果の受理と表示元の切り替えは別の操作です。どのモードでも `plugins.inspected_day` と `plugins.inspection_attempt` で日次点検を管理します。
+配信を受理すると `generation` と `entries` を同時に更新します。配信とは独立して `plugins.inspected_day` と `plugins.inspection_attempt` で日次点検を管理します。
 
 ## download_snapshots
 
-`local` で GitHub のダウンロード数をプラグインごとに 1 日 1 回記録します。
+切り替え前の日別累計を保持します。現行の倉庫では集計にも表示にも使いません。
 
 | 列 | 型 | 制約 | 内容 |
 | --- | --- | --- | --- |

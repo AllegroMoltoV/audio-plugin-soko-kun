@@ -2,11 +2,20 @@
 import { env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { submitPlugin } from '../src/domain/submit';
+import { publish } from '../src/statistics';
 import { aiSearchUrl } from '../src/web/app';
 import { PAGE_KEYS, PAGES } from '../src/web/content';
 import { DICTS, LANGS } from '../src/web/i18n';
 import { markListable } from './fixtures/checks';
-import { githubHandlers, OWNER, REPO, USER_TOKEN } from './fixtures/github';
+import { githubHandlers, OWNER, REPO, REPO_ID, USER_TOKEN } from './fixtures/github';
+
+const publishWeekly = (generation: number, weekly: number | null) =>
+  publish(env.DB, {
+    warehouse: 'audio',
+    generation,
+    entries: [{ id: REPO_ID, repo: REPO, day: '2026-12-23', total: 140, weekly }],
+  });
+
 import { png } from './fixtures/images';
 import { network } from './setup';
 
@@ -155,16 +164,7 @@ describe('Web', () => {
   // V04: 右の列の新着と週間のランキングに、検査待ちと停止のプラグインを出さない。
   it('右の列の新着と週間 DL 数ランキングに、検査待ちと停止のプラグインを出さない', async () => {
     await register();
-    const id = `${OWNER}/${REPO}`.toLowerCase();
-    const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
-    for (const [offset, total] of [
-      [7, 90],
-      [0, 140],
-    ] as const) {
-      await env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, ?)')
-        .bind(id, day(offset), total)
-        .run();
-    }
+    await publishWeekly(1, 50);
     // 本文にプラグインの一覧が無い画面で、右の列を見る。
     const side = async () => (await SELF.fetch(`${ORIGIN}/about?lang=ja`)).text();
     const link = `/plugins/${OWNER}/${REPO}`;
@@ -398,20 +398,13 @@ describe('Web', () => {
     expect(after).toMatch(/<img src="\/plugins\/[^"]+\/image\?v=g1"[^>]*loading="lazy"/);
   });
 
-  it('週間 DL 数ランキングは 7 日以上前の記録がたまるまで右の列に出さない', async () => {
+  it('週間増分を受け取ったときだけ右の列に順位を表示する', async () => {
     await register();
     await markListable(env.DB);
-    const id = `${OWNER}/${REPO}`.toLowerCase();
-    const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
-    const insert = (offset: number, total: number) =>
-      env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, ?)')
-        .bind(id, day(offset), total)
-        .run();
-    await insert(6, 100);
-    await insert(0, 140);
+    await publishWeekly(1, null);
     expect(await (await SELF.fetch(`${ORIGIN}/?lang=ja`)).text()).not.toContain('週間 DL 数ランキング 5 件');
 
-    await insert(7, 90);
+    await publishWeekly(2, 50);
     const html = await (await SELF.fetch(`${ORIGIN}/?lang=ja`)).text();
     expect(html).toContain('週間 DL 数ランキング 5 件');
     expect(html).toMatch(/<ol class="weekly">.*?50<\/span>/s);
