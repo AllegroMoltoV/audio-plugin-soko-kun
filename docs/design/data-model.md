@@ -24,7 +24,8 @@ D1 のテーブルと、掲載状態の算出規則の仕様です。スキー�
 | `plugin_translations` | プラグインと翻訳先の言語の組 1 つにつき 1 行 |
 | `plugin_images` | プラグインと画像の種類の組 1 つにつき 1 行 |
 | `plugin_image_previews` | 説明の画像を持つプラグイン 1 つにつき 1 行 |
-| `download_snapshots` | プラグインと日付の組 1 つにつき 1 行 |
+| `stats_publication` | 表示モードと統計 Worker から受信した最新の結果を 1 行で保持 |
+| `download_snapshots` | `local` で記録するプラグインと日付の組 1 つにつき 1 行 |
 | `release_checks` | 新しい版の検査とレビューの結果。リリース 1 件につき 1 行 |
 | `attestation_checks` | 証明の検証の結果。配布物 1 件につき 1 行。アーカイブでない配布物も含む |
 | `content_checks` | 中身の検査の結果。アーカイブの配布物 1 件につき 1 行 |
@@ -51,6 +52,8 @@ OAuth のクライアント・認可・トークンの情報は D1 ではなく 
 | `admin_suspended` | INTEGER | NOT NULL、既定値 0 | 1 のとき管理停止 |
 | `suspended_reason` | TEXT | | 管理停止の理由 |
 | `removed` | INTEGER | NOT NULL、既定値 0 | 1 のとき、GitHub でリポジトリが削除または非公開になった |
+| `inspected_day` | TEXT | NULL 可 | 日次点検に最後に成功した UTC 日。初期値に既存の最終記録日を使用 |
+| `inspection_attempt` | INTEGER | NULL 可 | 日次点検を最後に試みた時刻。Unix 時間のミリ秒 |
 | `submitter_github_id` | INTEGER | NOT NULL | 登録者の GitHub のユーザー ID |
 | `releases_etag` | TEXT | | リリース一覧の取得で使う ETag |
 | `images_tag` | TEXT | | 画像を同期したコミットを `commit:<SHA>` で記録する。掲載コミットと一致しない画像を配信しない |
@@ -433,11 +436,20 @@ VST 2 のエントリーポイントを 1 件でも検出した版は、ほか�
 
 ## stats_publication
 
-統計 Worker の専用入口で全対象の順序・累計・集計日・週間増分をまとめて受け取ります。対象の不一致と古い世代を拒否します。local で倉庫の履歴を読み書きし、freeze で履歴の書き込みを止めます。live で配信済みの結果を読み、現在の掲載条件で絞ります。点検の進捗を plugins.inspected_day と plugins.inspection_attempt に分けて保存します。
+倉庫の専用入口で、削除済みを除く全対象の ID とリポジトリ名を照合します。別の倉庫、対象の過不足、重複 ID、古い世代と同じ世代の再送を拒否します。
+
+| 列 | 内容 |
+| --- | --- |
+| `singleton` | 固定値 1 の主キー |
+| `mode` | `local` で倉庫の履歴を読み書きし、`freeze` で履歴の更新を止めて読み続ける。`live` で受信結果を表示する |
+| `generation` | 最後に受理した世代。初期値 0 の間は `live` に変更できない |
+| `entries` | 順位順の JSON 配列。リポジトリ ID・名前・集計日・累計・週間増分を含む |
+
+配信結果の受理と表示元の切り替えは別の操作です。どのモードでも `plugins.inspected_day` と `plugins.inspection_attempt` で日次点検を管理します。
 
 ## download_snapshots
 
-プラグインの GitHub でのダウンロード数を、1 日 1 回記録します。
+`local` で GitHub のダウンロード数をプラグインごとに 1 日 1 回記録します。
 
 | 列 | 型 | 制約 | 内容 |
 | --- | --- | --- | --- |
