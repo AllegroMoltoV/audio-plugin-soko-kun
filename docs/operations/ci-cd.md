@@ -8,7 +8,7 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 | --- | --- | --- | --- |
 | `ci.yml` | 静的検査とテスト、`.github/scripts/` のスクリプトのテスト、ワークフローの検査、依存の脆弱性の検査 | PR、`main` への push | `contents: read` |
 | `codeql.yml` | CodeQL によるコードの脆弱性の検査 | PR、`main` への push、毎週月曜 04:23 UTC | ワークフローは `contents: read`。ジョブに `security-events: write` と `actions: read` を加える |
-| `deploy.yml` | 本番への D1 のマイグレーションの適用と Worker の配備 | 手動実行 `workflow_dispatch` だけ | `contents: read`。environment `production` の秘密情報を使う |
+| `deploy.yml` | 本番 D1 の移行、Worker の配備、MCP Registry への公開 | 手動実行 `workflow_dispatch` だけ | `contents: read`。`deploy` だけが environment `production` の秘密情報を使う。`publish-registry` だけに `id-token: write` を加える |
 | `verify.yaml` | 配布物の証明の検証とアーカイブの中身の検査、新しい版のソースからの通信の API の検出。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 7・22・37・52 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-verify.yaml` | macOS 向けのバンドルの Developer ID の署名と Apple の公証の判定。結果を Worker へ送る | Worker の定期処理からの `workflow_dispatch`、予備の schedule (毎時 12・27・42・57 分) | ワークフローは `contents: read`。Worker と通信するジョブ `prepare` と `report` だけに `id-token: write` を加える |
 | `macos-signing-probe.yaml` | macOS の署名と公証の判定の方法を、標本の配布物で確かめる検証用のワークフロー | 手動実行 `workflow_dispatch` だけ | `contents: read` |
@@ -38,7 +38,9 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 2. `wrangler d1 migrations apply DB --remote --env production` で、本番の D1 にマイグレーションを適用する。
 3. `wrangler deploy --env production` で Worker を配備する。
 
-ジョブは environment `production` で動作します。配備は同時に 1 つだけ実行し、実行中の配備を取り消しません。
+`deploy` ジョブは environment `production` の承認を受けて動作します。同時に実行する配備を 1 つに制限し、実行中の配備を取り消しません。
+
+配備が成功すると、`publish-registry` ジョブが [MCP Registry への登録](mcp-registry.md) を行います。このジョブに environment の指定はありません。対象の版が未登録の場合だけ、OIDC で認証して公開します。
 
 ### verify.yaml
 
