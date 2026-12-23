@@ -2,6 +2,8 @@
 
 本番の D1 のデータを守る手順です。プラグインの情報の正は GitHub にありますが、検査結果・管理停止・止めた版の記録・掲載の期間は D1 にしかありません。そのため、D1 を誤って更新した場合に備えて、復元の手段を用意します。D1 に保存する表の一覧は [データモデル](../design/data-model.md) に記載しています。
 
+この手順の対象は倉庫の D1 です。統計 Worker の共通 D1 を別に管理します。復元後に `stats_publication` の表示モードと受信世代を確認し、[統計の復旧手順](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/operations.md)に従って集計日と累計を照合してください。
+
 D1 のバックアップには、自動で記録される Time Travel と、手動で取得する `wrangler d1 export` の 2 つを使います。OAuth の状態を置く KV は、どちらの対象にもなりません。
 
 本番の D1 のデータベースの名前は `audio-plugin-soko-kun` です。本文のコマンドは、`wrangler.jsonc` の `production` 環境に本番の D1 の `database_id` が設定されている必要があります。

@@ -49,6 +49,8 @@ The listing conditions, the security policy, and how to report a problem are on 
 
 ### Contents
 
+See [how weekly rankings are calculated and filtered](docs/design/architecture.md#ダウンロード統計の分担) (in Japanese).
+
 | Path | Contents |
 | --- | --- |
 | `docs/INDEX.md` | Index of the documents |
@@ -99,6 +101,8 @@ Steinberg Media Technologies GmbH、CLAP のプロジェクト、Apple、LV2 の
 あわせて、公開した[審査の基準](docs/design/review-criteria.md)にしたがって、リポジトリの開発の実践をレビューします。検査を通っても、プラグインの安全を保証するものではありません。
 
 ### 内容物
+
+[ダウンロード統計の分担](docs/design/architecture.md#ダウンロード統計の分担)に、週間ランキングの集計と掲載条件をまとめています。
 
 | パス | 内容 |
 | --- | --- |

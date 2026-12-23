@@ -80,7 +80,7 @@ curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"
 | `synced`・`removed`・`failed` | 同期した件数と、掲載終了として記録した同期の件数 (`synced` に数えない) と、同期に失敗した件数 |
 | `releasesChecked` | 新しい版の検査を行った件数 |
 | `releaseChecksSkipped` | 新しい版の検査を打ち切った理由。予算の超過は `budget`、GitHub の異常は `github_` で始まる。検査を打ち切っても後段の同期は進む |
-| `downloadsRecorded`・`downloadsFailed` | ダウンロード数を記録した件数と、記録に失敗して記録しなかった件数 |
+| `downloadsRecorded`・`downloadsFailed` | 日次点検の完了件数と対象ごとの失敗件数。レート制限による中断を失敗件数に含めない。[配信の確認手順](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/operations.md)で世代と集計日を照合する |
 | `translated` | 説明文を翻訳した件数 |
 | `previews` | 説明の画像から詳細ページ向けの軽い画像を作った件数 |
 | `subrequests`・`d1Queries` | 使った外部呼び出しと D1 のクエリの件数 |
