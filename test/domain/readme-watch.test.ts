@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
 import { authorReport } from '../../src/domain/author';
 import { getPluginView } from '../../src/domain/catalog';
-import { type CronReport, recordListings, runDownloads } from '../../src/domain/cron';
+import { type CronReport, recordListings, runInspections } from '../../src/domain/cron';
 import { submitPlugin } from '../../src/domain/submit';
 import { markListable } from '../fixtures/checks';
-import { downloadHandlers, githubHandlers, OWNER, REPO, USER_TOKEN } from '../fixtures/github';
+import { githubHandlers, inspectionHandlers, OWNER, REPO, USER_TOKEN } from '../fixtures/github';
 import { network } from '../setup';
 
 const slug = `${OWNER}/${REPO}`.toLowerCase();
@@ -72,24 +72,25 @@ const report = (): CronReport => ({
   failed: 0,
   translated: 0,
   previews: 0,
-  downloadsRecorded: 0,
-  downloadsFailed: 0,
+  inspectionsCompleted: 0,
+  inspectionsFailed: 0,
   subrequests: 0,
   d1Queries: 0,
 });
 
 let day = 0;
-// 1 日 1 回の記録を、日付を進めて実行する。
+// 日次点検を、日付を進めて実行する。
 async function checkReadme(respond: () => Response, budget = new Budget()): Promise<CronReport> {
-  network.use(...downloadHandlers([1]), readmeHandler(respond));
+  network.use(...inspectionHandlers(), readmeHandler(respond));
   const result = report();
   day += 1;
-  await runDownloads(env, budget, result, new Date(Date.UTC(2026, 10, 15 + day)));
+  await runInspections(env, budget, result, new Date(Date.UTC(2026, 10, 15 + day)));
   return result;
 }
 
 const plugin = () =>
-  env.DB.prepare('SELECT readme_held, readme_state FROM plugins').first<{
+  env.DB.prepare('SELECT inspected_day, readme_held, readme_state FROM plugins').first<{
+    inspected_day: string | null;
     readme_held: number;
     readme_state: string | null;
   }>();
@@ -99,8 +100,8 @@ describe('既定のブランチの README の照合', () => {
   it('最初の照合は基準の記録だけで、正当な README の手順では止めない', async () => {
     await registerListed();
     const refs: string[] = [];
-    network.use(...downloadHandlers([1]), readmeHandler(readme(`# Plugin\n${OPEN_ANYWAY}\n`), refs));
-    await runDownloads(env, new Budget(), report(), new Date(Date.UTC(2026, 10, 1)));
+    network.use(...inspectionHandlers(), readmeHandler(readme(`# Plugin\n${OPEN_ANYWAY}\n`), refs));
+    await runInspections(env, new Budget(), report(), new Date(Date.UTC(2026, 10, 1)));
     expect(refs).toEqual(['HEAD']);
     expect((await plugin())?.readme_held).toBe(0);
     expect((await plugin())?.readme_state).not.toBeNull();
@@ -146,23 +147,21 @@ describe('既定のブランチの README の照合', () => {
     expect((await plugin())?.readme_held).toBe(1);
   });
 
-  it('GitHub の一時的な障害では止めず、記録ごと次の起動へ回し、記録の件数に数えない', async () => {
+  it('GitHub の一時的な障害では止めず、点検を次の起動へ回し、成功件数に数えない', async () => {
     await registerListed();
     await checkReadme(readme('# Plugin\n'));
     const result = await checkReadme(() => new HttpResponse(null, { status: 503 }));
-    // そのプラグインを記録せずに次へ進む。ほかのプラグインの記録は止めない。
-    expect(result).toMatchObject({ downloadsRecorded: 0, downloadsFailed: 1 });
+    expect(result).toMatchObject({ inspectionsCompleted: 0, inspectionsFailed: 1 });
     expect(result.stoppedBy).toBeUndefined();
     expect((await plugin())?.readme_held).toBe(0);
-    const count = await env.DB.prepare('SELECT count(*) AS n FROM download_snapshots').first<{ n: number }>();
-    expect(count?.n).toBe(1);
+    expect((await plugin())?.inspected_day).toBe(new Date(Date.UTC(2026, 10, 15 + day - 1)).toISOString().slice(0, 10));
   });
 
-  it('README の取得が通信の失敗になっても止めず、記録ごと次の起動へ回す', async () => {
+  it('README の取得が通信の失敗になっても止めず、点検を次の起動へ回す', async () => {
     await registerListed();
     await checkReadme(readme('# Plugin\n'));
     const result = await checkReadme(() => HttpResponse.error());
-    expect(result).toMatchObject({ downloadsRecorded: 0, downloadsFailed: 1 });
+    expect(result).toMatchObject({ inspectionsCompleted: 0, inspectionsFailed: 1 });
     expect((await plugin())?.readme_held).toBe(0);
   });
 
@@ -177,12 +176,11 @@ describe('既定のブランチの README の照合', () => {
     expect(versions[0]?.blockers).toContainEqual(expect.objectContaining({ code: 'readme_held', waitsFor: 'admin' }));
   });
 
-  it('記録と照合の 2 件の予算が無ければ、記録ごと次の起動へ回す', async () => {
+  it('リリース一覧と README の取得の 2 件の予算が無ければ、点検を次の起動へ回す', async () => {
     await registerListed();
     const result = await checkReadme(readme('# Plugin\n'), new Budget(1));
-    expect(result.downloadsRecorded).toBe(0);
-    const count = await env.DB.prepare('SELECT count(*) AS n FROM download_snapshots').first<{ n: number }>();
-    expect(count?.n).toBe(0);
+    expect(result.inspectionsCompleted).toBe(0);
+    expect((await plugin())?.inspected_day).toBeNull();
     expect((await plugin())?.readme_state).toBeNull();
   });
 });

@@ -16,9 +16,8 @@ it('別倉庫・不完全な対象・古い配信を拒否し、確定した世�
   };
   await expect(publish(db, { ...packet, warehouse: 'obs' })).rejects.toThrow('Invalid publication');
   await expect(publish(db, { ...packet, entries: [] })).rejects.toThrow('Stale or incomplete publication');
-  await publish(db, packet);
   expect((await loadAllViews(env))[0]?.downloads).toBeNull();
-  await db.prepare("UPDATE stats_publication SET mode='live'").run();
+  await publish(db, packet);
   await expect(publish(db, { ...packet, generation: 1 })).rejects.toThrow('Stale or incomplete publication');
   expect((await loadAllViews(env))[0]?.downloads).toMatchObject({ total: 8, weekly: 4 });
 });

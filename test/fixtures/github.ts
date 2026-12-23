@@ -162,8 +162,8 @@ export function imageHandlers(files?: Record<string, Uint8Array>, calls: string[
   ];
 }
 
-// リリースの一覧。ダウンロード数の記録に使う。counts は配布物ごとのダウンロード数、body は登録した版のリリースノート。
-export function downloadHandlers(counts: number[] = [], calls: string[] = [], body: string | null = null) {
+// 日次点検で取得するリリース一覧。
+export function inspectionHandlers(calls: string[] = [], body: string | null = null) {
   return [
     http.get('https://api.github.com/repos/:owner/:repo/releases', () => {
       calls.push('releases:list');
@@ -173,9 +173,9 @@ export function downloadHandlers(counts: number[] = [], calls: string[] = [], bo
           tag_name: 'v1.1.0',
           draft: false,
           body,
-          assets: counts.map((count, index) => ({ id: index, download_count: count })),
+          assets: [],
         },
-        { id: 2, tag_name: 'v9.9.9', draft: true, assets: [{ id: 99, download_count: 1000 }] },
+        { id: 2, tag_name: 'v9.9.9', draft: true, assets: [] },
       ]);
     }),
   ];
