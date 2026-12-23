@@ -123,7 +123,7 @@ export interface PluginView {
   // 管理者が画像を非表示にしたプラグインでは空にする。
   images: { logo?: ImageView; image?: ImageView };
   // GitHub でのダウンロード数の最新の記録。週間の数は 7 日以上前の記録が無ければ null。
-  downloads: { total: number; day: string; weekly: number | null } | null;
+  downloads: { total: number; day: string; weekly: number | null; position?: number } | null;
   // 止めた版。掲載中でも、止めた版があれば警告に使う。
   suspendedReleases: SuspendedReleaseView[];
   createdAt: string;
@@ -261,7 +261,14 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
     ),
     bind(
       env.DB.prepare(
-        `SELECT d.plugin_id, d.day, d.total FROM download_snapshots d JOIN plugins p ON p.id = d.plugin_id ${where} ORDER BY d.day`,
+        `SELECT d.plugin_id, d.day, d.total, d.weekly, d.position FROM (
+          SELECT plugin_id,day,total,NULL AS weekly,NULL AS position FROM download_snapshots
+          WHERE (SELECT mode FROM stats_publication)!='live'
+          UNION ALL
+          SELECT q.id,json_extract(e.value,'$.day'),json_extract(e.value,'$.total'),json_extract(e.value,'$.weekly'),e.key
+          FROM stats_publication s,json_each(s.entries) e JOIN plugins q ON q.github_repo_id=json_extract(e.value,'$.id')
+          WHERE s.mode='live' AND json_extract(e.value,'$.total') IS NOT NULL
+        ) d JOIN plugins p ON p.id = d.plugin_id ${where} ORDER BY d.day`,
       ),
     ),
     bind(
@@ -305,8 +312,19 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
       ),
     ),
   ]);
+  const published = new Map<string, PluginView['downloads']>();
   const snapshotsByPlugin = new Map<string, Array<{ day: string; total: number }>>();
-  for (const row of (snapshots?.results ?? []) as Array<{ plugin_id: string; day: string; total: number }>) {
+  for (const row of (snapshots?.results ?? []) as Array<{
+    plugin_id: string;
+    day: string;
+    total: number;
+    weekly: number | null;
+    position: number | null;
+  }>) {
+    if (row.position !== null) {
+      published.set(row.plugin_id, { day: row.day, total: row.total, weekly: row.weekly, position: row.position });
+      continue;
+    }
     const list = snapshotsByPlugin.get(row.plugin_id) ?? [];
     list.push({ day: row.day, total: row.total });
     snapshotsByPlugin.set(row.plugin_id, list);
@@ -636,7 +654,7 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
         plugin.images_hidden || !listed || plugin.images_tag !== imageSource(listed.commit_sha)
           ? {}
           : (imagesByPlugin.get(plugin.id) ?? {}),
-      downloads: downloadsOf(snapshotsByPlugin.get(plugin.id) ?? []),
+      downloads: published.get(plugin.id) ?? downloadsOf(snapshotsByPlugin.get(plugin.id) ?? []),
       suspendedReleases: suspendedByPlugin.get(plugin.id) ?? [],
       createdAt: plugin.created_at,
       updatedAt: plugin.updated_at,
@@ -763,7 +781,11 @@ export async function catalogStats(
   // 週間ダウンロード数の上位 5 件。週間の数を求められないものと 0 のものは出さない。
   const weekly = views
     .filter((view) => (view.downloads?.weekly ?? 0) > 0)
-    .sort((a, b) => (b.downloads?.weekly ?? 0) - (a.downloads?.weekly ?? 0) || a.repo.localeCompare(b.repo))
+    .sort((a, b) =>
+      a.downloads?.position !== undefined && b.downloads?.position !== undefined
+        ? a.downloads.position - b.downloads.position
+        : (b.downloads?.weekly ?? 0) - (a.downloads?.weekly ?? 0) || a.repo.localeCompare(b.repo),
+    )
     .slice(0, 5);
   return { listed: views.length, lastSyncedAt, latest, weekly };
 }

@@ -137,10 +137,14 @@ describe('runCron', () => {
     expect(row?.removed).toBe(1);
   });
 
-  it('GitHub の障害では、同期の時刻のほかに既存の情報を変えない', async () => {
+  it('GitHub の障害時に同期と点検の試行時刻だけを変える', async () => {
     await registerFixture();
     const select = `SELECT * FROM plugins WHERE id = (SELECT plugin_id FROM releases LIMIT 1)`;
-    const { last_synced_at: _before, ...before } = (await env.DB.prepare(select).first()) ?? {};
+    const {
+      last_synced_at: _before,
+      inspection_attempt: start,
+      ...before
+    } = (await env.DB.prepare(select).first()) ?? {};
     network.use(
       await githubOutage(),
       http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 })),
@@ -149,7 +153,13 @@ describe('runCron', () => {
     );
     const report = await runCron(env);
     expect(report).toMatchObject({ stoppedBy: 'github_unavailable', synced: 0, failed: SYNC_OUTAGE_FAILURES });
-    const { last_synced_at: after, ...rest } = (await env.DB.prepare(select).first()) ?? {};
+    const {
+      last_synced_at: after,
+      inspection_attempt: attempt,
+      ...rest
+    } = (await env.DB.prepare(select).first()) ?? {};
+    expect(start).toBeNull();
+    expect(attempt).toEqual(expect.any(Number));
     expect(rest).toEqual(before);
     expect(after).not.toBe('2000-01-01T00:00:00Z');
     // 障害で同期が止まった起動でもダウンロード数の記録を試み、失敗したプラグインは記録しない。
@@ -437,7 +447,7 @@ describe('runCron の同期より前の 4 段の取り分け', () => {
       AI: { run: async () => ({ output: [{ type: 'message', content: [{ text: 'Ein Plugin.' }] }] }) },
     }) as unknown as typeof env;
 
-  // 最新の版を読み終え、画像も取得済みの、変化の無いプラグイン。既定では、その日のダウンロード数は記録済みにする。
+  // 最新の版を読み終え、画像も取得済みの、変化の無いプラグイン。既定で当日の点検を完了済みにする。
   // recorded を false にすると記録が未になり、readmeHeld を true にすると README の照合の対象になる。
   async function seedUnchangedPlugins(
     count: number,
@@ -458,9 +468,7 @@ describe('runCron の同期より前の 4 段の取り分け', () => {
           `INSERT INTO releases (github_release_id, plugin_id, tag, commit_sha, published_at, html_url)
            VALUES (?, ?, 'v1.0.0', ?, ?, ?)`,
         ).bind(940000 + i, id, 'a'.repeat(40), stamp, `https://github.com/${OWNER}/s${i}/releases/tag/v1.0.0`),
-        ...(recorded
-          ? [env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, 0)').bind(id, today)]
-          : []),
+        ...(recorded ? [env.DB.prepare('UPDATE plugins SET inspected_day=? WHERE id=?').bind(today, id)] : []),
       ]);
     }
   }
@@ -604,7 +612,7 @@ describe('runCron の同期より前の 4 段の取り分け', () => {
   it('4 段の中で予算を超えても、同期は進み、stoppedBy に記録する', async () => {
     await seedUnchangedPlugins(3);
     await env.DB.prepare("UPDATE plugins SET readme_held = 1 WHERE id = 'allegromoltov/s0'").run();
-    await env.DB.prepare("DELETE FROM download_snapshots WHERE plugin_id = 'allegromoltov/s0'").run();
+    await env.DB.prepare("UPDATE plugins SET inspected_day=NULL WHERE id = 'allegromoltov/s0'").run();
     network.use(
       http.get(
         `https://api.github.com/repos/${OWNER}/s0/releases`,
@@ -779,8 +787,8 @@ describe('runCron の同期の失敗', () => {
   it('ダウンロード数の記録で先頭の 3 件が失敗し続けても、ほかのプラグインを記録する', async () => {
     await registerFixture();
     const fixture = await env.DB.prepare('SELECT id FROM plugins').first<{ id: string }>();
-    // 記録の済んだ日が古いものより、記録の無いものが先に選ばれる。失敗するプラグインを先頭に置く。
-    await env.DB.prepare("INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, '2000-01-01', 0)")
+    // 点検未試行の対象を優先する。失敗するプラグインを先頭に置く。
+    await env.DB.prepare("UPDATE plugins SET inspected_day='2000-01-01',inspection_attempt=1 WHERE id=?")
       .bind(fixture?.id)
       .run();
     for (const i of [1, 2, 3]) await insertBarePlugin(i, `2000-01-0${i}T00:00:00Z`);
@@ -956,10 +964,8 @@ describe('runCron の同期でのリリースノートの照合', () => {
     await registerFixture();
     await markListable(env.DB);
     await env.DB.prepare("UPDATE release_checks SET admin_approved_at = '2026-11-15T00:00:00Z'").run();
-    // 同期の経路だけを確かめるため、きょうのダウンロード数を記録済みにして、ダウンロード数の記録での照合を外す。
-    await env.DB.prepare(
-      "INSERT INTO download_snapshots (plugin_id, day, total) SELECT id, date('now'), 0 FROM plugins",
-    ).run();
+    // 同期の経路だけを確かめるため、当日の点検を完了済みにする。
+    await env.DB.prepare("UPDATE plugins SET inspected_day=date('now')").run();
     const calls: string[] = [];
     network.use(
       repoById(),

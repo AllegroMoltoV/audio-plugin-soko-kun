@@ -19,6 +19,8 @@ export function isWorkerFirstAsset(path: string): boolean {
   );
 }
 
+export { Statistics } from './statistics';
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // 旧いドメインの転送は、レート制限の D1 への書き込みより前に返す。旧い URL のクロールで書き込みを増やさないため。
