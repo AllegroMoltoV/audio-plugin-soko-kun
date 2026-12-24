@@ -1,5 +1,6 @@
 // 固定ページの繁体字中国語版。利用規約とプライバシーポリシーは日本語版、ほかのページは英語版の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const zhHant: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const zhHant: Record<PageKey, PageContent> = {
         heading: '保護你的發行版本',
         paragraphs: [
           '請把發行版本的標籤打在預設分支的提交上。標籤指向不在預設分支上的提交的發行版本，會等待管理員確認。',
-          '對儲存庫有寫入權限的人都可以推送。本平台建議為預設分支設定規則集，要求合併前必須經過拉取要求，並禁止強制推送與刪除。這樣，誤操作的直接推送等非作者本意的變更不會進入預設分支，所有變更都會以拉取要求的形式保留下來。核准人數不限。如果你獨自開發，請把所需核准數設為 0，並且不要為該規則集設定略過清單。這樣你不必略過規則集就能合併自己的拉取要求。如果有協作者，請同時要求核准。審查讀取的是 GitHub 套用於預設分支的規則集規則，因此分散在多個規則集中的規則、以分支名稱指定的規則集以及組織規則集都會計入。傳統的分支保護規則不計入。這些設定不是收錄條件。它們無法阻止能用你的帳號建立並合併拉取要求的人。對此，本平台依靠收錄條件，以及讓可疑發行版本等待管理員確認的檢查。',
+          '以下設定為建議，並非上架條件。',
+          '在預設分支的規則集中要求所有變更都透過拉取要求（PR），並禁止強制推送與刪除。獨自開發時，將所需核准數設為 0，不設略過權限，就能合併自己的 PR。多人協作時建議要求核准。審查會合併所有適用的規則集，包括組織規則集及依分支名稱指定的規則集，不計核准人數與傳統分支保護。由於他人仍可能使用你的帳號合併 PR，管理員會檢查可疑的發行版本。',
+          '啟用 Dependency graph、Dependabot alerts 與 Dependabot security updates，接收漏洞通知和修正 PR。為了個別判斷緊急程度，請關閉 Grouped security updates，也不要在 YAML 中將安全性更新分組。檢查變更和 CI 結果後手動合併。',
+          '使用 Dependabot version updates 每週將一般更新集中在一個 PR，減少審查工作。以下 .github/dependabot.yml 範例將 GitHub Actions 一般更新的待處理 PR 限制為一個。',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {

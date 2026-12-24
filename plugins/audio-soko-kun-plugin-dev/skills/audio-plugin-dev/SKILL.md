@@ -44,8 +44,8 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 2. Set up
 
-- The repository is created from [templates/project/](templates/project/), which builds and passes the validators as it is.
-- CI passes on Windows and Linux.
+- Use [templates/project/](templates/project/). The unmodified template must build and pass validation in Windows and Linux CI.
+- Offer the optional Dependabot setup in the listing guide. Apply only with author approval.
 
 ### 3. Implement
 

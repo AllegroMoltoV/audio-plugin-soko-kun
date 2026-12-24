@@ -1,5 +1,6 @@
 // 固定ページの中南米スペイン語版。利用規約とプライバシーポリシーは日本語版、ほかのページは英語版の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const es419: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const es419: Record<PageKey, PageContent> = {
         heading: 'Proteger tus versiones',
         paragraphs: [
           'Crea la etiqueta de cada versión en un commit de la rama predeterminada. Una versión cuya etiqueta apunta a un commit fuera de la rama predeterminada espera la confirmación de un administrador.',
-          'Cualquier persona con permiso de escritura en el repositorio puede hacer push en él. Esta plataforma recomienda un ruleset para la rama predeterminada que exija un pull request antes de fusionar y bloquee el push forzado y la eliminación, para que los cambios que no pretendías, como un push directo por error, no lleguen a la rama predeterminada y todo cambio quede registrado como pull request. El número de aprobaciones requeridas no importa. Si desarrollas solo, establece las aprobaciones requeridas en 0 y no añadas bypass a ese ruleset. Así puedes fusionar tus propios pull requests sin saltarte el ruleset. Si trabajas con colaboradores, exige también aprobaciones. La revisión lee las reglas de rulesets que GitHub aplica a la rama predeterminada, así que también cuentan las reglas repartidas entre varios rulesets, los rulesets que apuntan a la rama por su nombre y los rulesets de la organización. Las reglas clásicas de protección de rama no cuentan. Estos ajustes no son condiciones de publicación. No detienen a quien puede abrir y fusionar pull requests con tu cuenta. Para eso, esta plataforma se apoya en las condiciones de publicación y en las comprobaciones que hacen que las versiones sospechosas esperen la confirmación de un administrador.',
+          'Estas opciones son recomendaciones y no son requisitos de publicación.',
+          'En la rama predeterminada, usa un ruleset que exija solicitudes de incorporación de cambios (PR) y bloquee los envíos forzados y la eliminación. Si trabajas sin colaboradores, exige cero aprobaciones y no permitas excepciones para poder fusionar tus PR. En equipo, exige aprobación. La revisión combina los rulesets aplicables, incluidos los de la organización y los asignados por nombre de rama. No cuenta las aprobaciones ni la protección clásica de ramas. Como alguien con acceso a tu cuenta aún podría fusionar PR, un administrador revisa las versiones sospechosas.',
+          'Activa Dependency graph, Dependabot alerts y Dependabot security updates para recibir alertas de vulnerabilidades y PR de corrección. Para evaluar cada urgencia, desactiva Grouped security updates y evita agrupar actualizaciones de seguridad en YAML. Revisa los cambios y los resultados de CI antes de fusionar manualmente.',
+          'Agrupa las actualizaciones habituales de Dependabot version updates en un PR semanal para reducir el trabajo de revisión. Este ejemplo de .github/dependabot.yml limita a uno los PR abiertos de actualización de versiones de GitHub Actions.',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {
