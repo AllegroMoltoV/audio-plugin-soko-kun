@@ -1,5 +1,6 @@
 // 固定ページの韓国語版。英語版 (利用規約とプライバシーポリシーは日本語版) の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const ko: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const ko: Record<PageKey, PageContent> = {
         heading: '릴리스 보호하기',
         paragraphs: [
           '릴리스 태그는 기본 브랜치의 커밋에 붙여 주세요. 기본 브랜치에 없는 커밋을 가리키는 태그의 릴리스는 관리자의 확인을 기다립니다.',
-          '저장소에 쓰기 권한이 있는 사람은 누구나 푸시할 수 있습니다. 이 플랫폼은 기본 브랜치에 룰셋을 설정해 병합 전에 풀 리퀘스트를 필수로 하고 강제 푸시와 삭제를 막을 것을 권합니다. 이렇게 하면 실수로 한 직접 푸시처럼 작성자가 의도하지 않은 변경이 기본 브랜치에 들어가지 않고, 모든 변경이 풀 리퀘스트로 남습니다. 승인 인원은 묻지 않습니다. 혼자 개발한다면 필요한 승인 수를 0으로 하고, 이 룰셋에 우회 목록을 두지 마세요. 룰셋을 우회하지 않고 자신의 풀 리퀘스트를 병합할 수 있습니다. 협업자가 있다면 승인도 필수로 해 주세요. 리뷰는 GitHub가 기본 브랜치에 적용하는 룰셋 규칙을 읽으므로, 여러 룰셋에 나눈 규칙, 브랜치 이름으로 지정한 룰셋, 조직의 룰셋도 셉니다. 기존 방식의 브랜치 보호 규칙은 세지 않습니다. 이 설정들은 게재 조건이 아닙니다. 당신의 계정으로 풀 리퀘스트를 열고 병합할 수 있는 사람은 막지 못합니다. 이에 대해 이 플랫폼은 게재 조건과, 의심스러운 릴리스가 관리자의 확인을 기다리게 하는 검사에 의존합니다.',
+          '아래 설정은 게재에 필수인 조건이 아닌 권장 사항입니다.',
+          '기본 브랜치 룰셋에서 풀 리퀘스트(PR)를 필수로 지정하고 강제 푸시와 삭제를 차단하세요. 혼자 개발할 때는 필수 승인 수를 0으로 설정하고 우회 권한을 부여하지 않아도 자신의 PR을 병합할 수 있습니다. 공동 개발 시에는 승인을 요구하세요. 심사에서는 조직 규칙과 브랜치 이름으로 지정한 규칙을 포함해 적용되는 룰셋를 종합합니다. 승인 수와 기존 브랜치 보호 규칙은 제외합니다. 다른 사람이 내 계정으로 PR을 병합할 수도 있으므로 의심스러운 릴리스는 관리자가 확인합니다.',
+          '취약점 알림과 수정 PR을 받으려면 Dependency graph, Dependabot alerts, Dependabot security updates를 켜세요. 긴급성을 개별적으로 판단하려면 Grouped security updates를 끄고 YAML에서도 보안 업데이트를 그룹화하지 마세요. 변경 사항과 CI 결과를 검토한 후 직접 병합하세요.',
+          'Dependabot version updates로 일반 업데이트를 매주 하나의 PR로 묶어 검토 부담을 줄이세요. 다음 .github/dependabot.yml 예시는 GitHub Actions의 일반 업데이트에 대해 열린 PR을 하나로 제한합니다.',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {

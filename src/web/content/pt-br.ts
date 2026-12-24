@@ -1,5 +1,6 @@
 // 固定ページのブラジルポルトガル語版。利用規約とプライバシーポリシーは日本語版、ほかのページは英語版の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const ptBR: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const ptBR: Record<PageKey, PageContent> = {
         heading: 'Proteger suas versões',
         paragraphs: [
           'Crie a tag de cada versão em um commit do branch padrão. Uma versão cuja tag aponta para um commit fora do branch padrão aguarda a confirmação de um administrador.',
-          'Qualquer pessoa com permissão de escrita no repositório pode fazer push nele. Esta plataforma recomenda um ruleset para o branch padrão que exija um pull request antes do merge e bloqueie o push forçado e a exclusão, para que mudanças que você não pretendia, como um push direto por engano, não cheguem ao branch padrão e toda mudança fique registrada como pull request. O número de aprovações exigidas não importa. Se você desenvolve sozinho, defina as aprovações exigidas como 0 e não adicione bypass a esse ruleset. Assim você pode mesclar seus próprios pull requests sem contornar o ruleset. Se você trabalha com colaboradores, exija também aprovações. A revisão lê as regras de rulesets que o GitHub aplica ao branch padrão, então regras divididas entre rulesets, rulesets que apontam para o branch pelo nome e rulesets da organização também contam. As regras clássicas de proteção de branch não contam. Essas configurações não são condições de listagem. Elas não impedem quem consegue abrir e mesclar pull requests com a sua conta. Para isso, esta plataforma conta com as condições de listagem e com as verificações que fazem versões suspeitas aguardarem a confirmação de um administrador.',
+          'Estas configurações são opcionais para a listagem.',
+          'No branch padrão, use um ruleset que exija pull requests (PRs) e bloqueie pushes forçados e exclusão. Se trabalhar sozinho, exija zero aprovações e não permita exceções para poder mesclar seus PRs. Em equipe, exija aprovação. A análise combina os rulesets aplicáveis, inclusive os da organização e os definidos por nome de branch. Ela desconsidera o número de aprovações e a proteção clássica de branches. Como alguém com acesso à sua conta ainda pode mesclar PRs, um administrador verifica versões suspeitas.',
+          'Ative Dependency graph, Dependabot alerts e Dependabot security updates para receber alertas de vulnerabilidades e PRs de correção. Para avaliar cada urgência, desative Grouped security updates e não agrupe atualizações de segurança no YAML. Revise as alterações e os resultados da CI antes de mesclar manualmente.',
+          'Agrupe as atualizações rotineiras do Dependabot version updates em um PR semanal para reduzir o trabalho de revisão. Este exemplo de .github/dependabot.yml limita o GitHub Actions a um PR de atualização de versão aberto.',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {

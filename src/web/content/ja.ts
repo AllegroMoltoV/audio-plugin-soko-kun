@@ -1,5 +1,6 @@
 // 固定ページの日本語版。利用規約とプライバシーポリシーはこの版が正。ほかのページは英語版の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const ja: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const ja: Record<PageKey, PageContent> = {
         heading: 'リリースを守る設定',
         paragraphs: [
           'リリースのタグは、既定のブランチのコミットに付けてください。既定のブランチに無いコミットにタグを付けたリリースは、管理者の確認を待ちます。',
-          'リポジトリへの書き込みの権限を持つ人は、誰でも push できます。このプラットフォームは、既定のブランチに ruleset を設定し、マージの前に PR を必須にして、強制 push と削除を禁じることを勧めます。誤った直接の push のような作者の意図しない変更が既定のブランチに入らず、すべての変更が PR として残ります。承認の人数は問いません。1 人で開発する作者は、承認の人数を 0 にし、この ruleset に bypass を置かないでください。自分の PR を、ruleset を飛ばさずにマージできます。協力者がいるときは、承認も必須にしてください。レビューは、GitHub が既定のブランチに適用する ruleset の規則を読みます。規則を複数の ruleset に分けた設定、ブランチの名前で指定した ruleset、組織の ruleset も数えます。従来のブランチの保護 (branch protection rules) は数えません。これらの設定は掲載の条件ではありません。あなたのアカウントで PR を開いてマージできる人は止められません。その場合への備えとして、このプラットフォームは掲載の条件と、疑わしいリリースを管理者の確認待ちにする検査を使います。',
+          '次の設定を推奨します。掲載に必須の条件ではありません。',
+          '既定のブランチのrulesetでPRを必須にし、強制pushと削除を禁止します。個人開発なら承認0人、バイパスなしで自分のPRをマージできます。共同開発では承認も必須にします。審査では組織のrulesetやブランチ名で指定したrulesetも合わせて判定します。承認人数は問いません。従来のブランチ保護は対象外です。第三者があなたのアカウントでPRをマージする危険に備え、疑わしいリリースは管理者が確認します。',
+          '脆弱性の通知と修正PRを受け取るため、Dependency graph、Dependabot alerts、Dependabot security updatesを有効にします。緊急度を個別に判断できるよう、Grouped security updatesを無効にし、YAMLでもセキュリティ更新をまとめません。変更内容とCIの結果を確認し、手動でマージします。',
+          'Dependabot version updatesで通常の更新を週1回まとめて提案し、レビューの負担を減らします。次の .github/dependabot.yml の例では、GitHub Actionsの通常更新で同時に開くPRを1件に制限します。',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {

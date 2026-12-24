@@ -1,5 +1,6 @@
 // 固定ページの簡体字中国語版。利用規約とプライバシーポリシーは日本語版、ほかのページは英語版の参考訳。
 import type { PageContent, PageKey } from '../content';
+import { dependabotExample } from './en';
 
 export const zhHans: Record<PageKey, PageContent> = {
   about: {
@@ -252,7 +253,12 @@ export const zhHans: Record<PageKey, PageContent> = {
         heading: '保护你的发布',
         paragraphs: [
           '请把发布的标签打在默认分支的提交上。标签指向不在默认分支上的提交的发布，会等待管理员确认。',
-          '对仓库有写入权限的人都可以推送。本平台建议为默认分支设置规则集，要求合并前必须经过拉取请求，并禁止强制推送和删除。这样，误操作的直接推送等非作者本意的更改不会进入默认分支，所有更改都会以拉取请求的形式保留下来。批准人数不限。如果你独自开发，请把所需批准数设为 0，并且不要为该规则集设置绕过列表。这样你无需绕过规则集即可合并自己的拉取请求。如果有协作者，请同时要求批准。审查读取的是 GitHub 应用于默认分支的规则集规则，因此分散在多个规则集中的规则、按分支名称指定的规则集以及组织规则集都会计入。传统的分支保护规则不计入。这些设置不是收录条件。它们无法阻止能用你的账号创建并合并拉取请求的人。对此，本平台依靠收录条件，以及让可疑发布等待管理员确认的检查。',
+          '以下设置为建议，不是上架条件。',
+          '通过默认分支的规则集要求所有更改都经过拉取请求（PR），并禁止强制推送和删除。独立开发时，将所需批准数设为 0，不设置绕过权限，即可合并自己的 PR。多人协作时建议要求批准。审查会合并所有适用的规则集，包括组织规则集和按分支名称指定的规则集，不考虑批准人数或传统分支保护。由于他人仍可能使用你的账号合并 PR，管理员会检查可疑发布。',
+          '启用 Dependency graph、Dependabot alerts 和 Dependabot security updates，接收漏洞通知和修复 PR。为单独判断紧急程度，请关闭 Grouped security updates，也不要在 YAML 中对安全更新分组。检查更改和 CI 结果后手动合并。',
+          '使用 Dependabot version updates 每周将常规更新归入同一个 PR，减少审查工作。以下 .github/dependabot.yml 示例将 GitHub Actions 常规更新的未合并 PR 限制为一个。',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {

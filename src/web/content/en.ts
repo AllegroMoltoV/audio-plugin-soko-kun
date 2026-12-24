@@ -1,6 +1,15 @@
 // 固定ページの英語版。利用規約とプライバシーポリシーを除き、この版が正。
 import type { PageContent, PageKey } from '../content';
 
+export const dependabotExample = `version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 1
+    groups:
+      actions: { patterns: ["*"] }`;
+
 export const en: Record<PageKey, PageContent> = {
   about: {
     title: 'What is Audio Plugin Soko-kun?',
@@ -252,7 +261,12 @@ export const en: Record<PageKey, PageContent> = {
         heading: 'Protecting your releases',
         paragraphs: [
           'Tag each release on a commit of the default branch. A release whose tag points to a commit that is not on the default branch waits for an administrator to confirm it.',
-          'Anyone with write access to the repository can push to it. This platform recommends a ruleset for the default branch that requires a pull request before merging and blocks force pushes and deletion, so that changes you did not intend, such as a mistaken direct push, do not reach the default branch and every change stays as a pull request. The number of required approvals does not matter. If you develop alone, set the required approvals to 0 and add no bypass to this ruleset. You can then merge your own pull requests without bypassing the ruleset. If you work with collaborators, also require approvals. The review reads the ruleset rules that GitHub applies to the default branch, so rules split across rulesets, rulesets that target the branch by its name, and organization rulesets all count. Classic branch protection rules are not counted. These settings are not listing conditions. They do not stop someone who can open and merge pull requests with your account. Against that, this platform relies on the listing conditions and on making suspicious releases wait for an administrator to confirm them.',
+          'These settings are optional for listing.',
+          'Use a default branch ruleset to require pull requests (PRs) and block force pushes and deletion. Solo developers can merge their own PRs with zero required approvals and no bypass. Require approvals when working with others. The review combines all applicable rulesets, including organization and branch name rulesets. It ignores the approval count and classic branch protection. Someone using your account could still merge a PR, so an administrator checks suspicious releases.',
+          'Enable Dependency graph, Dependabot alerts and Dependabot security updates for vulnerability alerts and fix PRs. To assess urgency individually, turn off Grouped security updates and omit security update groups from YAML. Review changes and CI results before merging manually.',
+          'Group routine Dependabot version updates weekly to reduce review work. This .github/dependabot.yml example limits GitHub Actions to one open version update PR.',
+          { code: dependabotExample },
+          'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
         ],
       },
       {
