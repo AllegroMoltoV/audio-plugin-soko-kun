@@ -33,6 +33,29 @@ async function register(): Promise<void> {
 }
 
 describe('Web', () => {
+  it('掲載リポジトリへのリンクだけで参照元を許可し、別の配布先には送らない', async () => {
+    await register();
+    await markListable(env.DB);
+    const detail = () => SELF.fetch(`${ORIGIN}/plugins/${OWNER}/${REPO}?lang=en`);
+    const response = await detail();
+    expect(response.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    const html = await response.text();
+    const repo = `https://github.com/${OWNER}/${REPO}`;
+    for (const suffix of ['', '#readme', '/releases']) {
+      expect(html).toContain(`href="${repo}${suffix}" rel="noopener"`);
+    }
+    const links = (page: string) => page.match(/<a [^>]*href="[^"]+\/releases\/download\/[^"]+"[^>]*>/g) ?? [];
+    expect(links(html).length).toBeGreaterThan(1);
+    for (const link of links(html)) expect(link).toContain('rel="noopener"');
+    for (const other of ['https://github.com.example.org', `${repo}-other`]) {
+      const url = `${other}/releases/download/v1/file.zip`;
+      await env.DB.prepare('UPDATE assets SET download_url = ?').bind(url).run();
+      const external = links(await (await detail()).text());
+      expect(external.length).toBeGreaterThan(1);
+      for (const link of external) expect(link).toContain(`href="${url}" rel="noopener noreferrer"`);
+    }
+  });
+
   it('全言語で倉庫くんの紹介ページのMCP節だけにGlamaへのリンクを表示する', async () => {
     const link = 'href="https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/audio-plugin-soko-kun"';
     for (const lang of LANGS) {

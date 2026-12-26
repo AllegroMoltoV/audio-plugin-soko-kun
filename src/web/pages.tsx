@@ -682,6 +682,14 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
   }
 
   const release = view.listedRelease;
+  // GitHub の API が返す配布先にも、掲載リポジトリ以外には参照元を送らない。
+  const releaseRel = (href: string) => {
+    const url = URL.parse(href);
+    return url?.origin === 'https://github.com' &&
+      url.pathname.toLowerCase().startsWith(`${new URL(view.githubUrl).pathname.toLowerCase()}/releases/`)
+      ? 'noopener'
+      : 'noopener noreferrer';
+  };
   return (
     <>
       {head}
@@ -690,7 +698,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
       <div class="download">
         {release.assets.map((asset) => (
           <div class="download-item">
-            <a class="button" href={asset.downloadUrl} rel="noopener noreferrer">
+            <a class="button" href={asset.downloadUrl} rel={releaseRel(asset.downloadUrl)}>
               {asset.os.length > 0 ? t.downloadFor(osList(t, asset.os)) : t.download}
             </a>
             <p>
@@ -704,7 +712,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
           </div>
         ))}
         {/* README が無いリポジトリでは #readme が無視されてトップが開くため、README の有無で分けない (docs/design/ui.md)。 */}
-        <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener noreferrer">
+        <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener">
           {t.readmeButton}
         </a>
         <p>{t.downloadNote}</p>
@@ -748,7 +756,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
           <tr>
             <th scope="row">{t.source}</th>
             <td>
-              <a href={view.githubUrl} rel="noopener noreferrer">
+              <a href={view.githubUrl} rel="noopener">
                 {t.repository}
               </a>
             </td>
@@ -756,7 +764,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
           <tr>
             <th scope="row">{t.releases}</th>
             <td>
-              <a href={view.releasesUrl} rel="noopener noreferrer">
+              <a href={view.releasesUrl} rel="noopener">
                 {t.releaseList}
               </a>
             </td>
@@ -781,7 +789,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
         {release.assets.map((asset) => (
           <li>
             <div class="name">
-              <a href={asset.downloadUrl} rel="noopener noreferrer" translate="no">
+              <a href={asset.downloadUrl} rel={releaseRel(asset.downloadUrl)} translate="no">
                 {asset.name}
               </a>{' '}
               <span class="meta">{formatSize(asset.size, lang)}</span>
