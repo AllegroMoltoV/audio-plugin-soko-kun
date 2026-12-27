@@ -34,8 +34,8 @@ import { MAX_REVIEW_ATTEMPTS } from './status';
 export const BUILD_FILES = ['CMakeLists.txt', 'Cargo.toml', 'vcpkg.json', '.gitmodules', 'meson.build'];
 const MAX_WORKFLOWS = 6;
 // レビューの入力の収集の外部呼び出しの上限。ファイルの一覧 1、ワークフロー 6、README の API 1、ビルド系のファイル 5、
-// CONTRIBUTING 1、PR テンプレート 1、既定のブランチの名前を得るリポジトリの取得 1 と既定のブランチの規則 1 の合計。
-export const REVIEW_FILES_COST = 1 + MAX_WORKFLOWS + 1 + BUILD_FILES.length + 1 + 1 + 1 + 1;
+// 既定のブランチの取得 1 とその規則の取得 1 の合計。
+export const REVIEW_FILES_COST = 1 + MAX_WORKFLOWS + 1 + BUILD_FILES.length + 1 + 1;
 // 1 件の検査の外部呼び出しの上限。宣言ファイル 1、ライセンス 1、差分 1、差分が上限を超えたときの変更されたファイルの一覧 1、
 // 版のコミットの位置 1、レビューの入力の収集、LLM 1 の合計。通信の検出の結果は D1 から読むため数えない。
 export const RELEASE_CHECK_COST = 6 + REVIEW_FILES_COST;
@@ -386,14 +386,8 @@ export function pricingFacts(pricing: Pricing | null, paths: readonly string[]):
 export function reviewFilePlan(paths: string[]): { fetch: string[]; skipped: string[] } {
   const sorted = [...paths].sort();
   const workflows = sorted.filter((path) => /^\.github\/workflows\/[^/]+\.ya?ml$/i.test(path));
-  const first = (candidates: string[]) => candidates.filter((path) => paths.includes(path)).slice(0, 1);
   // README は collectReviewFiles が GitHub の README の API で先に取得するため、ここには含めない。
-  const fetch = [
-    ...workflows.slice(0, MAX_WORKFLOWS),
-    ...BUILD_FILES.filter((path) => paths.includes(path)),
-    ...first(['CONTRIBUTING.md', '.github/CONTRIBUTING.md']),
-    ...first(['.github/PULL_REQUEST_TEMPLATE.md', '.github/pull_request_template.md']),
-  ];
+  const fetch = [...workflows.slice(0, MAX_WORKFLOWS), ...BUILD_FILES.filter((path) => paths.includes(path))];
   return { fetch, skipped: workflows.slice(MAX_WORKFLOWS) };
 }
 
