@@ -56,11 +56,11 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 4. Add a GUI
 
-- The GUI opens and closes under the validators in CI on each operating system (`ci-plugin-validation`), and the author has checked it in a DAW.
+- The GUI opens and closes under the validators in CI on each operating system, and the author has checked it in a DAW.
 
 ### 5. Test in CI
 
-- CI loads the built plugins into the validators on each operating system to list (`ci-plugin-validation`).
+- CI loads the built plugins into the validators on each operating system to list.
 - Before the first release, the workflows and their scripts are final: least-privilege permissions, actions pinned to commit SHAs (`ci-hardening`), and the template's pinned versions updated to the newest releases. Later changes to them hold the next release for an administrator (`diff-workflow-changed`), and a release signed by a workflow with another file path fails `attestation`.
 
 ### 6. Release

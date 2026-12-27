@@ -420,7 +420,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 次のテストは、シナリオの表に載せません。
 
 - `test/premise.test.ts`: 実行環境の前提を確かめるテストで、守るラインに対応しないため。
-- `test/review/rules.test.ts` の、重大とする場合を持たない審査の基準の判定 (`ci-hardening`・`dependency-pinning`・`build-hardening`・`cpu-compatibility`・`contribution-compliance`・`hermetic-build`・`plugin-name`・`repository-protection`・`agent-editor-config`)、日本語の README の判定、ファイルの一覧を切り詰めたときの `unclear`、ルールの `unclear` の説明、`reviewFilePlan`・`llmFiles`・LLM に渡す項目と事実の組み立て: 項目と材料ごとにテストが増え、表に写すと実装の写しになるため。掲載を止める重大な指摘は、A01 から A03・A14 から A18・A21 で確かめます。
+- `test/review/rules.test.ts` の、重大とする場合を持たない審査の基準の判定 (`ci-hardening`・`dependency-pinning`・`build-hardening`・`cpu-compatibility`・`hermetic-build`・`plugin-name`・`repository-protection`・`agent-editor-config`)、日本語の README の判定、ファイルの一覧を切り詰めたときの `unclear`、ルールの `unclear` の説明、`reviewFilePlan`・`llmFiles`・LLM に渡す項目と事実の組み立て: 項目と材料ごとにテストが増え、表に写すと実装の写しになるため。掲載を止める重大な指摘は、A01 から A03・A14 から A18・A21 で確かめます。
 - `test/domain/branch-rules.test.ts`: `repository-protection` の入力の取得 (既定のブランチの名前の取得と、規則の取得の失敗の扱い) のテストで、判定のテストと同じく項目ごとの細目のため。
 - `test/review/llm.test.ts` の根拠のパスの整形と `reviewView`: 作者へ返す指摘の根拠と表示を整える処理で、掲載の可否に影響しないため。
 - `test/macos-checks.test.ts` の一覧の取得と、合格・不合格・`error` の書き込み: I01・I08・M07・M10 の対照として、それらのシナリオの期待に含まれるため。
@@ -497,7 +497,7 @@ A06 は、配信プラグイン倉庫くんに無いテストです。攻撃者�
 | `review-criteria.test.ts` | A01 | なし |
 | `review/diff-rules.test.ts` | A09 から A12・A20 | 許可するホストを `obsproject.com` から `steinbergmedia.github.io`・`cleveraudio.org`・`lv2plug.in`・`developer.apple.com` に替える。バイナリの削除を数えないこと、差分が上限を超えたときの事実の判定を足す |
 | `review/rules.test.ts` | A03・A14・A15・A21 | OBS に固有の判定をオーディオの判定に替える。`no-security-bypass` と `no-terminal-paste` の型の判定を足す |
-| `review/llm.test.ts` の `parseReview` と `reviewPrompt` | A02 から A05・A08 | LLM で判定する項目を `ci-plugin-validation` と `user-data-handling` に替える |
+| `review/llm.test.ts` の `parseReview` と `reviewPrompt` | A02 から A05・A08 | LLM で判定する項目を `pricing-declaration` と `user-data-handling` に替える |
 | `review/quota.test.ts` | A07・D07 | なし |
 | `mcp.test.ts` の機械翻訳の語での検索、`web.test.ts` の名前を変えたプラグインの画像・GIF の遅延読み込み・受信した週間増分の表示・canonical と noindex | D13 | 6 日前を除き 8 日前を比較元にする計算を[統計 Worker の試験](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/test/stats.test.js)で検証する |
 | `translate.test.ts` の `acceptTranslation` | X05 | なし |

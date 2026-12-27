@@ -134,21 +134,18 @@ sequenceDiagram
             "status": "done",
             "reviewedAt": "2027-01-20T10:15:00Z",
             "model": "@cf/openai/gpt-oss-120b",
-            "summary": { "serious": 0, "notMet": 1, "recommendations": 1 },
+            "summary": { "serious": 0, "notMet": 1, "recommendations": 0 },
             "findings": [
               {
-                "id": "ci-plugin-validation",
+                "id": "ci-hardening",
                 "kind": "criterion",
                 "result": "not_met",
                 "severity": "warning",
-                "judgedBy": "llm",
-                "title": "CI loads the built plugin into a validation tool",
-                "fix": "Add a CI step that runs pluginval, the VST 3 SDK validator, clap-validator, lv2lint, or auval on the built plugin.",
-                "references": ["https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md#ci-plugin-validation"],
-                "untrusted": {
-                  "explanation": "The workflow builds the plugin but runs no validator on the built bundles.",
-                  "evidence": [{ "file": ".github/workflows/build.yaml", "lines": "1-90" }]
-                }
+                "judgedBy": "rule",
+                "title": "CI runs with least privilege",
+                "fix": "Set minimal permissions in each workflow, pin actions to full commit SHAs, set persist-credentials: false, and add .github/dependabot.yml.",
+                "references": ["https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md#ci-hardening"],
+                "untrusted": { "explanation": "Checked by rules: Dependabot is not configured.", "evidence": [] }
               }
             ],
             "untrusted": { "unreadFiles": [] }

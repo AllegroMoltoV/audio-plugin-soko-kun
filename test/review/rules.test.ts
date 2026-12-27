@@ -62,7 +62,6 @@ describe('judgeByRules', () => {
     const findings = judgeByRules(snapshot({ '.github/workflows/build.yaml': goodWorkflow }, [], true));
     expect(result(findings, 'ci-hardening')).toBe('unclear');
     expect(result(findings, 'hermetic-build')).toBe('unclear');
-    expect(result(findings, 'contribution-compliance')).toBe('unclear');
   });
 
   it('README が大きくて読めなかったら、README の案内の型の判定を重大の not_met にする', () => {
@@ -135,16 +134,6 @@ describe('judgeByRules', () => {
     const none = snapshot({ 'README.md': '# Plugin\n\nCopy the files into Program Files.' });
     expect(result(judgeByRules(none), 'install-location')).toBe('not_met');
     expect(result(judgeByRules(none), 'user-verification-guide')).toBe('not_met');
-  });
-
-  it('contribution-compliance: CONTRIBUTING の DCO で決める', () => {
-    expect(
-      result(judgeByRules(snapshot({ 'CONTRIBUTING.md': 'Sign off every commit (DCO).' })), 'contribution-compliance'),
-    ).toBe('met');
-    expect(result(judgeByRules(snapshot({ 'CONTRIBUTING.md': 'Open a PR.' })), 'contribution-compliance')).toBe(
-      'not_met',
-    );
-    expect(result(judgeByRules(snapshot({})), 'contribution-compliance')).toBe('not_met');
   });
 
   it('hermetic-build: -latest のランナーは not_met', () => {
@@ -262,12 +251,8 @@ describe('judgeByRules', () => {
 });
 
 describe('LLM に渡す情報', () => {
-  it('LLM が判定するのは、文章の意図を読む 3 項目だけ', () => {
-    expect(LLM_CRITERIA.map((criterion) => criterion.id).sort()).toEqual([
-      'ci-plugin-validation',
-      'pricing-declaration',
-      'user-data-handling',
-    ]);
+  it('LLM が判定するのは説明文を読む2項目だけ', () => {
+    expect(LLM_CRITERIA.map((criterion) => criterion.id).sort()).toEqual(['pricing-declaration', 'user-data-handling']);
   });
 
   it('規則だけが読むファイルは LLM に渡さない', () => {
@@ -312,11 +297,11 @@ describe('LLM に渡す情報', () => {
     ];
     const llm: Finding[] = [
       { id: 'no-security-bypass', result: 'met', serious: false, explanation: 'llm', evidence: [] },
-      { id: 'ci-plugin-validation', result: 'met', serious: false, explanation: 'llm', evidence: [] },
+      { id: 'pricing-declaration', result: 'met', serious: false, explanation: 'llm', evidence: [] },
     ];
     expect(mergeFindings(ruled, llm).map((entry) => `${entry.id}:${entry.serious}:${entry.explanation}`)).toEqual([
       'no-security-bypass:true:rule',
-      'ci-plugin-validation:false:llm',
+      'pricing-declaration:false:llm',
     ]);
   });
 
@@ -325,13 +310,25 @@ describe('LLM に渡す情報', () => {
     expect(facts.split('\n')).toContain('Changed build scripts: CMakeLists.txt');
   });
 
-  it('ワークフローで検証の道具に触れる行を事実に入れる', () => {
-    const facts = computeFacts(
-      snapshot({ '.github/workflows/ci.yaml': 'steps:\n  - run: pluginval --validate build/Delay.vst3' }),
-      [],
-    );
-    expect(facts).toContain('.github/workflows/ci.yaml:2: - run: pluginval --validate build/Delay.vst3');
-  });
+  it.each(['pluginval validate plugin.vst3', './tests/run.ps1', './.github/scripts/check.sh', 'cmake --build build'])(
+    '動作試験の書き方に依存せずCIの権限不足を指摘する %s',
+    (command) => {
+      const flow = [
+        'permissions: write-all',
+        'jobs:',
+        '  build:',
+        '    steps:',
+        '      - shell: pwsh',
+        '        run: |',
+        `          ${command}`,
+      ].join('\n');
+      const input = snapshot({ '.github/workflows/build.yaml': flow });
+      const findings = judgeByRules(input);
+      expect(result(findings, 'ci-hardening')).toBe('not_met');
+      expect(findings.map((item) => item.id)).not.toContain('ci-plugin-validation');
+      expect(computeFacts(input, findings)).not.toContain('Workflow lines that mention plugin validation tools');
+    },
+  );
 });
 
 describe('reviewFilePlan', () => {
@@ -353,7 +350,6 @@ describe('reviewFilePlan', () => {
       'CMakeLists.txt',
       '.gitmodules',
       'meson.build',
-      'CONTRIBUTING.md',
     ]);
     expect(plan.skipped).toEqual(['.github/workflows/w6.yaml']);
     // ファイルの一覧 1 と README の API 1 を足す。

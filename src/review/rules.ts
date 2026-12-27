@@ -273,27 +273,6 @@ function installLocation(snapshot: RepositorySnapshot): Finding {
   );
 }
 
-function contributionCompliance(snapshot: RepositorySnapshot): Finding {
-  const id = 'contribution-compliance';
-  const docs = snapshot.files.filter((entry) => /(^|\/)CONTRIBUTING\.md$|pull_request_template\.md$/i.test(entry.path));
-  const hits = docs.flatMap((doc) =>
-    matchingLines(doc.content, /\bDCO\b|Developer Certificate of Origin|Signed-off-by|sign-?off/i).map(({ line }) =>
-      at(doc.path, line),
-    ),
-  );
-  if (hits.length > 0) return finding(id, 'met', 'Checked by rules: contributors are asked for a DCO sign-off.', hits);
-  if (docs.length === 0 && snapshot.truncated)
-    return finding(id, 'unclear', 'Checked by rules: the repository file list was too large to read in full.');
-  return finding(
-    id,
-    'not_met',
-    docs.length === 0
-      ? 'Checked by rules: the repository has no CONTRIBUTING.md or pull request template.'
-      : 'Checked by rules: CONTRIBUTING.md and the pull request template do not ask for a DCO sign-off.',
-    docs.map((doc) => ({ file: doc.path })),
-  );
-}
-
 function hermeticBuild(snapshot: RepositorySnapshot): Finding {
   const id = 'hermetic-build';
   const flows = workflows(snapshot);
@@ -525,7 +504,6 @@ export function judgeByRules(snapshot: RepositorySnapshot, names: string[] = [])
     cpuCompatibility(snapshot),
     userVerificationGuide(snapshot),
     installLocation(snapshot),
-    contributionCompliance(snapshot),
     hermeticBuild(snapshot),
     repositoryProtection(snapshot),
     agentEditorConfig(snapshot),
@@ -533,7 +511,7 @@ export function judgeByRules(snapshot: RepositorySnapshot, names: string[] = [])
   ];
 }
 
-// LLM に渡すファイル。ルールだけが読むビルドの設定、vcpkg.json、.gitmodules、CONTRIBUTING は渡さない。
+// LLM に渡すのは README とワークフロー。
 // README は規則が全文を照合するために大きな上限で読むため、LLM には先頭の MAX_LLM_README_CHARS 文字だけを渡す。
 export function llmFiles(snapshot: RepositorySnapshot): RepositorySnapshot['files'] {
   const doc = readme(snapshot);
@@ -561,19 +539,12 @@ export function clean(text: string): string {
 }
 
 const NETWORK_WORDS = /\bAPI\b|api key|upload|send|transmit|telemetry|analytics|activat|license server|送信|外部/i;
-const VALIDATORS = /\bpluginval\b|\bvalidator\b|clap-validator|\blv2lint\b|\bauval\b|\bauvaltool\b/i;
 
 // 本サービスがファイルの一覧と中身から計算した事実。LLM が自分で探す手間と思い込みを減らすため。
 // extra は、差分が上限を超えたときの変更されたファイルの一覧の事実など、呼び出し側が計算した事実の行。
 export function computeFacts(snapshot: RepositorySnapshot, ruled: Finding[], extra: string[] = []): string {
   const lines: string[] = [];
   lines.push(`File list complete: ${snapshot.truncated ? 'no (too large)' : 'yes'}`);
-  const scripts = snapshot.paths.filter((path) => /^\.github\/scripts\//.test(path)).slice(0, 30);
-  lines.push(`Scripts under .github/scripts: ${scripts.length > 0 ? scripts.map(clean).join(', ') : 'none'}`);
-  const tools = workflows(snapshot).flatMap((flow) =>
-    matchingLines(flow.content, VALIDATORS).map(({ line, text }) => `${clean(flow.path)}:${line}: ${clean(text)}`),
-  );
-  lines.push(`Workflow lines that mention plugin validation tools: ${tools.slice(0, 20).join(' | ') || 'none'}`);
   const doc = readme(snapshot);
   if (doc) {
     const headings = matchingLines(doc.content, /^#{1,4}\s/).slice(0, 40);

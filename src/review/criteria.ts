@@ -139,15 +139,6 @@ export const CRITERIA: Criterion[] = [
     fix: 'Build the release files from source in the GitHub Actions job that creates the release.',
   },
   {
-    id: 'ci-plugin-validation',
-    kind: 'criterion',
-    judgedBy: 'llm',
-    title: 'CI loads the built plugin into a validation tool',
-    viewpoint:
-      'CI loads the built plugin into a validation tool such as pluginval, the VST 3 SDK validator, clap-validator, lv2lint, or auval and runs it, not only builds it. The facts list the workflow lines that mention such tools and the scripts under .github/scripts; read the workflows that call them.',
-    fix: 'Add a CI step that runs pluginval, the VST 3 SDK validator, clap-validator, lv2lint, or auval on the built plugin.',
-  },
-  {
     id: 'no-security-bypass',
     kind: 'criterion',
     judgedBy: 'rule',
@@ -294,13 +285,6 @@ export const CRITERIA: Criterion[] = [
     judgedBy: 'rule',
     title: 'Agent and editor settings are not committed unless intended',
     fix: 'If you did not mean to publish them, remove agent and editor settings such as CLAUDE.md, AGENTS.md, .claude/, .codex/, .cursor/, .windsurf/, .vscode/, .vs/, and .idea/ from the repository and add them to .gitignore. The checks read these files like any other file, so they can cause findings or administrator reviews you did not expect. No action is needed if you share them on purpose, such as an AGENTS.md for contributors or .vscode/extensions.json and launch.json.',
-  },
-  {
-    id: 'contribution-compliance',
-    kind: 'recommendation',
-    judgedBy: 'rule',
-    title: 'Contributors agree to the license and sign off',
-    fix: 'Ask contributors for DCO sign-off and license agreement in CONTRIBUTING.md.',
   },
   {
     id: 'reuse-compliance',
