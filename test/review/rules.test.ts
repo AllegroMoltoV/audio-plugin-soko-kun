@@ -311,7 +311,7 @@ describe('LLM に渡す情報', () => {
   });
 
   it.each(['pluginval validate plugin.vst3', './tests/run.ps1', './.github/scripts/check.sh', 'cmake --build build'])(
-    '動作試験の書き方に依存せずCIの権限不足を指摘する %s',
+    '動作試験の書き方に依存せずCIの過剰な権限を指摘する %s',
     (command) => {
       const flow = [
         'permissions: write-all',
@@ -322,9 +322,12 @@ describe('LLM に渡す情報', () => {
         '        run: |',
         `          ${command}`,
       ].join('\n');
-      const input = snapshot({ '.github/workflows/build.yaml': flow });
+      const input = snapshot({ '.github/workflows/build.yaml': flow }, ['.github/dependabot.yml']);
       const findings = judgeByRules(input);
-      expect(result(findings, 'ci-hardening')).toBe('not_met');
+      expect(findings.find((item) => item.id === 'ci-hardening')).toMatchObject({
+        result: 'not_met',
+        explanation: expect.stringContaining('write-all'),
+      });
       expect(findings.map((item) => item.id)).not.toContain('ci-plugin-validation');
       expect(computeFacts(input, findings)).not.toContain('Workflow lines that mention plugin validation tools');
     },
