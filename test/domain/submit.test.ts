@@ -247,7 +247,10 @@ describe('checkPlugin (確認のモード)', () => {
     // 対照: 管理者なら、同じ環境で Workers AI のレビューに進む。
     network.resetHandlers();
     network.use(...githubHandlers(), ...releaseCheckHandlers());
-    await checkPlugin(withAi, submitter, url);
+    const checked = await checkPlugin(withAi, submitter, url);
+    expect(checked).toMatchObject({
+      scope: { untrusted: { latestTag: 'v1.1.0' }, releaseCommitSha: expect.any(String) },
+    });
     expect(runs.length).toBeGreaterThan(0);
   });
 
@@ -259,6 +262,7 @@ describe('checkPlugin (確認のモード)', () => {
       'anyone can use and redistribute its code commercially under the conditions of its license',
     );
     const keys = Object.keys(result);
+    expect(result.scope).toMatchObject({ untrusted: { latestTag: null }, releaseCommitSha: null });
     expect(keys.indexOf('important')).toBeLessThan(keys.indexOf('conditions'));
   });
 

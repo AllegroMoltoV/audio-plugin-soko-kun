@@ -216,10 +216,15 @@ export interface Dict {
     commercialAssetsRestricted: string;
     commercialAssetsUndeclared: string;
     commercialServices: string;
-    // すべての掲載に付けるタグ。入手が無料であることと、商用利用できること (素材の制限の申告が無いとき)。
+    // コードのライセンスと同梱素材の申告を区別する。
     tagFreeOfCharge: string;
     tagFree: string;
     tagCommercialOk: string;
+    tagCommercialCode: string;
+    tagAssetsUnknown: string;
+    tagFeaturesUnknown: string;
+    tagServicesUnknown: string;
+    undeclaredAdvice: string;
     // 作者向けの最重要の文と、その枠の見出し (本家と共通)。/policy と /submit の先頭に置く。
     authorImportantLabel: string;
     authorImportant: string;
@@ -411,9 +416,15 @@ const en: Dict = {
     tagFreeOfCharge: 'Free',
     tagFree: 'Free to download',
     tagCommercialOk: 'Commercial use OK',
+    tagCommercialCode: 'Commercial use of code allowed',
+    tagAssetsUnknown: 'Asset restrictions undeclared',
+    tagFeaturesUnknown: 'Paid features undeclared',
+    tagServicesUnknown: 'Paid services undeclared',
+    undeclaredAdvice:
+      'For undeclared items, check the README and terms of use for costs and restrictions on bundled assets.',
     authorImportantLabel: 'Before you submit',
     authorImportant:
-      'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as OK for commercial use. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as free.',
+      'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Undeclared items are marked as not declared.',
   },
 };
 
@@ -602,9 +613,15 @@ const ja: Dict = {
     tagFreeOfCharge: '無料',
     tagFree: '入手は無料',
     tagCommercialOk: '商用利用可',
+    tagCommercialCode: 'コードは商用利用可',
+    tagAssetsUnknown: '素材の制限は未申告',
+    tagFeaturesUnknown: '有料機能は未申告',
+    tagServicesUnknown: '有料サービスは未申告',
+    undeclaredAdvice:
+      '未申告の項目について、利用に必要な費用や同梱素材の利用条件を作者のREADMEや利用規約で確認してください。',
     authorImportantLabel: '登録する前に',
     authorImportant:
-      '倉庫くんに掲載すると、プラグインのファイルは誰でも GitHub から無料で入手でき、コードはライセンスの条件にしたがって誰でも商用利用・再配布できます。販売の収益は、この前提のうえでの外部での販売や支援に限られます。ファイルの販売だけで収益を得たい場合や、商用利用を制限したい場合は、倉庫くんの掲載の対象になりません。商用利用を制限する同梱素材があるときは、.audio-soko-kun/config.json の restrictedAssets で申告してください。申告が無いと、商用利用可と表示されます。 有料の機能や、利用者が別に契約する有料サービスがあるときは、.audio-soko-kun/config.json の paidFeatures と paidServices で申告してください。申告が無いと、無料と表示されます。',
+      '倉庫くんに掲載すると、誰でもGitHubから無料でプラグインのファイルを入手できます。コードはライセンスの条件に従って誰でも商用利用・再配布できます。販売の収益は、この前提のうえでの外部での販売や支援に限られます。ファイルの販売だけで収益を得たい場合や、商用利用を制限したい場合は、倉庫くんの掲載の対象になりません。商用利用を制限する同梱素材があるときは、.audio-soko-kun/config.json の restrictedAssets で申告してください。有料の機能や、利用者が別に契約する有料サービスがあるときは、.audio-soko-kun/config.json の paidFeatures と paidServices で申告してください。未申告の項目には「作者の申告なし」と表示します。',
   },
 };
 
@@ -789,9 +806,14 @@ const zhHans: Dict = {
     tagFreeOfCharge: '免费',
     tagFree: '免费获取',
     tagCommercialOk: '可商用',
+    tagCommercialCode: '代码可商用',
+    tagAssetsUnknown: '素材限制未声明',
+    tagFeaturesUnknown: '付费功能未声明',
+    tagServicesUnknown: '付费服务未声明',
+    undeclaredAdvice: '对于未声明的项目，请查看作者的 README 和使用条款，确认费用和捆绑素材的使用限制。',
     authorImportantLabel: '登记之前',
     authorImportant:
-      '插件在本平台上架后，任何人都可以从 GitHub 免费获取其文件，并可按照许可证的条件将代码用于商业用途和再分发。销售收入仅限于在此前提下于本平台以外进行的销售或赞助。如果您只想通过出售文件获得收入，或想限制商业用途，您的插件不属于上架对象。如果捆绑素材限制商业用途，请在 .audio-soko-kun/config.json 的 restrictedAssets 中声明。如未声明，插件将显示为可商用。 如果插件有付费功能，或需要用户另行订阅付费服务，请在 .audio-soko-kun/config.json 的 paidFeatures 和 paidServices 中声明。如未声明，插件将显示为免费。',
+      '插件在本平台上架后，任何人都可以从 GitHub 免费获取其文件，并可按照许可证的条件将代码用于商业用途和再分发。销售收入仅限于在此前提下于本平台以外进行的销售或赞助。如果您只想通过出售文件获得收入，或想限制商业用途，您的插件不属于上架对象。如果捆绑素材限制商业用途，请在 .audio-soko-kun/config.json 的 restrictedAssets 中声明。如果插件有付费功能，或需要用户另行订阅付费服务，请在 .audio-soko-kun/config.json 的 paidFeatures 和 paidServices 中声明。未声明的项目会标为未声明。',
   },
 };
 
@@ -970,9 +992,14 @@ const zhHant: Dict = {
     tagFreeOfCharge: '免費',
     tagFree: '免費取得',
     tagCommercialOk: '可商用',
+    tagCommercialCode: '程式碼可商用',
+    tagAssetsUnknown: '素材限制未聲明',
+    tagFeaturesUnknown: '付費功能未聲明',
+    tagServicesUnknown: '付費服務未聲明',
+    undeclaredAdvice: '對於未聲明的項目，請查看作者的 README 和使用條款，確認費用和隨附素材的使用限制。',
     authorImportantLabel: '登記之前',
     authorImportant:
-      '外掛在本平台上架後，任何人都可以從 GitHub 免費取得其檔案，並可依照授權的條件將程式碼用於商業用途和再散布。銷售收入僅限於在此前提下於本平台以外進行的銷售或贊助。如果您只想透過販售檔案獲得收入，或想限制商業用途，您的外掛不屬於上架對象。如果隨附素材限制商業用途，請在 .audio-soko-kun/config.json 的 restrictedAssets 中聲明。如未聲明，外掛將顯示為可商用。 如果外掛有付費功能，或需要使用者另行訂閱付費服務，請在 .audio-soko-kun/config.json 的 paidFeatures 和 paidServices 中聲明。如未聲明，外掛將顯示為免費。',
+      '外掛在本平台上架後，任何人都可以從 GitHub 免費取得其檔案，並可依照授權的條件將程式碼用於商業用途和再散布。銷售收入僅限於在此前提下於本平台以外進行的銷售或贊助。如果您只想透過販售檔案獲得收入，或想限制商業用途，您的外掛不屬於上架對象。如果隨附素材限制商業用途，請在 .audio-soko-kun/config.json 的 restrictedAssets 中聲明。如果外掛有付費功能，或需要使用者另行訂閱付費服務，請在 .audio-soko-kun/config.json 的 paidFeatures 和 paidServices 中聲明。未聲明的項目會標為未聲明。',
   },
 };
 
@@ -1160,9 +1187,15 @@ const ko: Dict = {
     tagFreeOfCharge: '무료',
     tagFree: '무료로 받기',
     tagCommercialOk: '상업적 이용 가능',
+    tagCommercialCode: '코드 상업적 이용 가능',
+    tagAssetsUnknown: '소재 제한 미신고',
+    tagFeaturesUnknown: '유료 기능 미신고',
+    tagServicesUnknown: '유료 서비스 미신고',
+    undeclaredAdvice:
+      '신고되지 않은 항목은 작성자의 README와 이용 약관에서 비용과 포함된 소재의 이용 조건을 확인하세요.',
     authorImportantLabel: '등록하기 전에',
     authorImportant:
-      '이 플랫폼에 게재하면 누구나 GitHub에서 플러그인 파일을 무료로 받을 수 있고, 코드는 라이선스 조건에 따라 누구나 상업적으로 이용하고 재배포할 수 있습니다. 판매 수익은 이 전제 위에서 이 플랫폼 밖에서 하는 판매나 후원에 한정됩니다. 파일 판매만으로 수익을 얻고 싶거나 상업적 이용을 제한하고 싶다면 게재 대상이 아닙니다. 상업적 이용을 제한하는 소재를 포함한다면 .audio-soko-kun/config.json의 restrictedAssets로 신고해 주세요. 신고가 없으면 상업적 이용 가능으로 표시됩니다. 유료 기능이 있거나 사용자가 별도로 계약해야 하는 유료 서비스가 필요하다면 .audio-soko-kun/config.json의 paidFeatures와 paidServices로 신고해 주세요. 신고가 없으면 무료로 표시됩니다.',
+      '이 플랫폼에 게재하면 누구나 GitHub에서 플러그인 파일을 무료로 받을 수 있고, 코드는 라이선스 조건에 따라 누구나 상업적으로 이용하고 재배포할 수 있습니다. 판매 수익은 이 전제 위에서 이 플랫폼 밖에서 하는 판매나 후원에 한정됩니다. 파일 판매만으로 수익을 얻고 싶거나 상업적 이용을 제한하고 싶다면 게재 대상이 아닙니다. 상업적 이용을 제한하는 소재를 포함한다면 .audio-soko-kun/config.json의 restrictedAssets로 신고해 주세요. 유료 기능이 있거나 사용자가 별도로 계약해야 하는 유료 서비스가 필요하다면 .audio-soko-kun/config.json의 paidFeatures와 paidServices로 신고해 주세요. 신고하지 않은 항목은 미신고로 표시됩니다.',
   },
 };
 
@@ -1353,9 +1386,15 @@ const ptBR: Dict = {
     tagFreeOfCharge: 'Grátis',
     tagFree: 'Download gratuito',
     tagCommercialOk: 'Uso comercial permitido',
+    tagCommercialCode: 'Uso comercial do código permitido',
+    tagAssetsUnknown: 'Restrições de recursos não declaradas',
+    tagFeaturesUnknown: 'Funções pagas não declaradas',
+    tagServicesUnknown: 'Serviços pagos não declarados',
+    undeclaredAdvice:
+      'Para itens não declarados, confira os custos e as restrições dos recursos incluídos no README e nos termos de uso do autor.',
     authorImportantLabel: 'Antes de enviar',
     authorImportant:
-      'Quando seu plugin é listado nesta plataforma, qualquer pessoa pode baixar os arquivos de graça no GitHub, e qualquer pessoa pode usar e redistribuir o código comercialmente, conforme as condições da licença. A receita de vendas fica limitada a vendas ou apoios fora desta plataforma, com base nisso. Se você quer ganhar apenas vendendo os arquivos, ou restringir o uso comercial, seu plugin não pode ser listado. Se recursos incluídos restringem o uso comercial, declare restrictedAssets em .audio-soko-kun/config.json. Sem a declaração, o plugin aparece com uso comercial permitido. Se o plugin tem recursos pagos ou precisa de serviços pagos que o usuário assina à parte, declare paidFeatures e paidServices em .audio-soko-kun/config.json. Sem a declaração, o plugin aparece como grátis.',
+      'Quando seu plugin é listado nesta plataforma, qualquer pessoa pode baixar os arquivos de graça no GitHub, e qualquer pessoa pode usar e redistribuir o código comercialmente, conforme as condições da licença. A receita de vendas fica limitada a vendas ou apoios fora desta plataforma, com base nisso. Se você quer ganhar apenas vendendo os arquivos, ou restringir o uso comercial, seu plugin não pode ser listado. Se recursos incluídos restringem o uso comercial, declare restrictedAssets em .audio-soko-kun/config.json. Se o plugin tem recursos pagos ou precisa de serviços pagos que o usuário assina à parte, declare paidFeatures e paidServices em .audio-soko-kun/config.json. Itens sem declaração aparecem como não declarados.',
   },
 };
 
@@ -1548,9 +1587,15 @@ const es419: Dict = {
     tagFreeOfCharge: 'Gratis',
     tagFree: 'Descarga gratuita',
     tagCommercialOk: 'Uso comercial permitido',
+    tagCommercialCode: 'Uso comercial del código permitido',
+    tagAssetsUnknown: 'Restricciones de recursos sin declarar',
+    tagFeaturesUnknown: 'Funciones de pago sin declarar',
+    tagServicesUnknown: 'Servicios de pago sin declarar',
+    undeclaredAdvice:
+      'Para los elementos sin declarar, consulta los costos y las restricciones de los recursos incluidos en el README y los términos de uso del autor.',
     authorImportantLabel: 'Antes de enviar',
     authorImportant:
-      'Cuando tu plugin se lista en esta plataforma, cualquier persona puede descargar sus archivos gratis desde GitHub, y cualquier persona puede usar y redistribuir el código comercialmente según las condiciones de la licencia. Los ingresos por ventas se limitan a ventas o apoyos fuera de esta plataforma sobre esta base. Si quieres ganar solo vendiendo los archivos, o restringir el uso comercial, tu plugin no puede listarse. Si los recursos incluidos restringen el uso comercial, declara restrictedAssets en .audio-soko-kun/config.json. Sin la declaración, el plugin se muestra con uso comercial permitido. Si el plugin tiene funciones de pago o necesita servicios de pago que el usuario contrata aparte, declara paidFeatures y paidServices en .audio-soko-kun/config.json. Sin la declaración, el plugin se muestra como gratis.',
+      'Cuando tu plugin se lista en esta plataforma, cualquier persona puede descargar sus archivos gratis desde GitHub, y cualquier persona puede usar y redistribuir el código comercialmente según las condiciones de la licencia. Los ingresos por ventas se limitan a ventas o apoyos fuera de esta plataforma sobre esta base. Si quieres ganar solo vendiendo los archivos, o restringir el uso comercial, tu plugin no puede listarse. Si los recursos incluidos restringen el uso comercial, declara restrictedAssets en .audio-soko-kun/config.json. Si el plugin tiene funciones de pago o necesita servicios de pago que el usuario contrata aparte, declara paidFeatures y paidServices en .audio-soko-kun/config.json. Los elementos sin declaración se indican como no declarados.',
   },
 };
 

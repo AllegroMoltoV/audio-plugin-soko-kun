@@ -99,6 +99,7 @@ export const zhHant: Record<PageKey, PageContent> = {
         heading: '可以提交的外掛',
         paragraphs: [
           { important: true },
+          '已有外掛不必安裝開發技能。連接 Codex 或 Claude Code，使用擁有儲存庫管理權限的 GitHub 帳號登入。僅連線不會提交外掛。發布後，請將儲存庫網址傳給 AI 並要求提交。連線步驟見 {{ORIGIN}}/about?lang=zh-Hant#mcp',
           '本平台收錄由 GitHub 儲存庫管理員即作者本人提交的開源音訊外掛。',
           { formats: '支援的格式' },
           '提交前，請確認儲存庫及其最新發行滿足收錄條件：{{ORIGIN}}/policy',
@@ -121,8 +122,11 @@ export const zhHant: Record<PageKey, PageContent> = {
         heading: '發行前檢查儲存庫',
         paragraphs: [
           '發布之前，請讓 AI 代理以檢查模式執行 submit_plugin。檢查模式會以最新發行判斷收錄條件，並審查預設分支的最新提交。檢查模式不會登記外掛。24 小時內最多可使用 5 次檢查模式。檢查模式也需要以 GitHub 登入。即使在第一次發行之前，檢查模式也會把需要發行才能判斷的條件作為未判斷傳回，並附上滿足方法，同時檢查預設分支上 .audio-soko-kun/config.json 的格式。上架的發行必須是不可變發行，發布後不能再新增檔案：請先把所有檔案附加到草稿發行，再公開發行。尋找關閉安全功能的說明和執行下載內容的指令的規則，也會比對告訴使用者不要這樣做的句子。',
+          '只想檢查時，請說「用 submit_plugin 的檢查模式檢查這個儲存庫，不要提交」。GitHub 上標為 Latest 的公開版本通過檢查，不代表草稿通過。此模式不掃描網路 API。僅因無法判斷是否傳送資料，無須修改 README。若有傳送，請註明內容和接收方。',
           '審查遵循在 GitHub 上公開的審查標準：https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md',
-          '檢查模式不會檢查壓縮檔的內容和 macOS 簽署，因為這些檢查會在登記後於 GitHub Actions 中下載檔案進行。代理會說明這些檢查的要求。',
+          '發布前必須將 VST 3、CLAP、LV2 或 Audio Unit 套件直接放入 ZIP，從所有壓縮檔移除 VST 2，並透過發布工作流程為包括安裝程式在內的所有散布檔案產生建置來源證明。提供 macOS 下載連結需要 Developer ID 簽章和 Apple 公證，不提供 macOS 版 LV2 連結。已聲明的散布檔案資訊必須與內容相符。',
+          '建議解壓縮草稿中的 ZIP，在目標作業系統和架構上載入外掛。',
+          '發布並提交後，平台檢查壓縮檔內容、macOS 簽章和公證、建置來源證明、已知惡意軟體及原始碼中的網路 API 等。',
         ],
       },
       {
@@ -139,8 +143,10 @@ export const zhHant: Record<PageKey, PageContent> = {
         paragraphs: [
           '本平台將外掛登記為等待檢查。在某個發行通過檢查之前，外掛不會出現在搜尋結果中，也沒有外掛頁面。',
           '檢查每 15 分鐘進行一次，通常在幾小時內完成。',
-          '本平台只收錄通過檢查的發行。您在 GitHub 上發布新版本後，本平台會自動取得並檢查它，無需重新提交。',
-          '要查看檢查結果，請讓 AI 代理以 list_my_plugins 確認您的外掛，例如：「確認我的外掛的新版本是否已收錄」。代理會顯示每個發行的狀態、發行或檔案未被收錄的原因、審查意見以及修改方法。',
+          '已提交的外掛會自動檢查 GitHub Latest 版本，僅收錄通過檢查的版本。無須重新提交。處理週期不代表完成期限。',
+          '發布至少 15 分鐘後，提供標籤並請 AI「用 list_my_plugins 查看這個標籤的收錄狀態」。請區分已收錄的舊版和新版。檢查中請依提示時間再次查看；若暫緩收錄，請查看原因及處理方式。',
+          '若無法取得外掛，請檢查連線和 GitHub 管理權限。若僅缺少目標標籤，請確認 GitHub Latest。草稿、預覽版等非 Latest 版本不在自動取得範圍內。',
+          '稍後再次查看仍缺少 Latest 標籤時，請使用通報頁面上的開發者聯絡方式洽詢。建議提供儲存庫網址、標籤、發布時間和最後查看時間。 {{ORIGIN}}/report?lang=zh-Hant',
           '有些發行需要等待管理員確認。如需說明此類發行中的變更，請在本平台的儲存庫中提交 Issue：https://github.com/AllegroMoltoV/audio-plugin-soko-kun/issues',
         ],
       },
@@ -244,8 +250,8 @@ export const zhHant: Record<PageKey, PageContent> = {
       {
         heading: '更新與撤下',
         paragraphs: [
-          '更新收錄內容時，請在 GitHub 上發布新版本。本平台會自動取得新版本，並在通過檢查後收錄。本平台也會根據儲存庫說明更新簡介。',
-          '如果新版本未被收錄，請讓 AI 代理以 list_my_plugins 確認。代理會顯示原因和修改方法。',
+          '更新收錄內容時，請在 GitHub 上將新版本發布為 Latest。本平台會自動取得新版本，並在通過檢查後收錄。本平台也會根據儲存庫說明更新簡介。',
+          '更新後，請依上述步驟用 list_my_plugins 查看對應標籤。',
           '撤下收錄時，請將儲存庫設為私人或刪除儲存庫。您也可以依檢舉頁面的方法申請撤下。',
         ],
       },
