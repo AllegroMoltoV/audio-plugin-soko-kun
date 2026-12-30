@@ -67,6 +67,17 @@ describe('Web', () => {
     }
   });
 
+  it('全言語の登録案内から同じ言語の接続手順と一般の連絡先に進める', async () => {
+    for (const lang of LANGS) {
+      const html = await (await SELF.fetch(`${ORIGIN}/submit?lang=${lang}`)).text();
+      const main = html.split('<main')[1]?.split('</main>')[0] ?? '';
+      expect(main).toContain(`href="${ORIGIN}/about?lang=${lang}#mcp"`);
+      expect(main).toContain(`href="${ORIGIN}/report?lang=${lang}"`);
+      const report = await (await SELF.fetch(`${ORIGIN}/report?lang=${lang}`)).text();
+      expect(report.split('<main')[1]?.split('</main>')[0]).toContain('<form class="contact"');
+    }
+  });
+
   it('GitHub の説明文に含まれる script をエスケープして表示する', async () => {
     await register();
     await markListable(env.DB);
@@ -451,7 +462,7 @@ describe('Web', () => {
   const row = (html: string, label: string) =>
     html.match(new RegExp(`<th scope="row">${label}</th><td>(.*?)</td>`, 's'))?.[1] ?? '';
 
-  it('申告の無い項目は「作者の申告なし」と表示し、「なし」と表示しない。一覧にも申告のタグを付けない', async () => {
+  it('一覧と詳細で申告なしと明示的な「なし」を区別する', async () => {
     await register();
     await markListable(env.DB);
     await declare({ name: 'Pitch', paidServices: [] });
@@ -462,12 +473,25 @@ describe('Web', () => {
     // [] は無いと申告したことで、申告なしと区別する。
     expect(row(detail, 'Paid services used separately')).toBe('None (declared)');
     expect(detail).toContain('This platform does not verify them.');
-    // 申告なしでも、掲載中のものには無料と商用利用可のタグを付け、有料と素材の制限のタグは付けない。
+    expect(detail).toContain('For undeclared items, check the README');
     const list = await listMain();
-    expect(list).toContain('<span class="pill">Free</span>');
-    expect(list).toContain('<span class="pill">Commercial use OK</span>');
-    for (const tag of ['Paid features', 'Needs paid external services', 'Assets restrict commercial use']) {
-      expect(list, tag).not.toContain(tag);
+    for (const tag of [
+      'Free to download',
+      'Commercial use of code allowed',
+      'Asset restrictions undeclared',
+      'Paid features undeclared',
+    ]) {
+      expect(list).toContain(`<span class="pill">${tag}</span>`);
+    }
+    for (const tag of [
+      'Free',
+      'Commercial use OK',
+      'Paid services undeclared',
+      'Paid features',
+      'Needs paid external services',
+      'Assets restrict commercial use',
+    ]) {
+      expect(list).not.toContain(`<span class="pill">${tag}</span>`);
     }
   });
 
@@ -541,15 +565,15 @@ describe('Web', () => {
     expect(detail).not.toContain('NEW-SERVICE-MARKER');
     expect(detail).not.toContain('ko-fi.com/newmarker');
     expect(row(detail, 'Features unlocked by payment')).toBe('Not declared by the author');
-    expect(await listMain()).not.toContain('Paid features');
+    expect(await listMain()).not.toContain('<span class="pill">Paid features</span>');
   });
 
-  // 無料のものに「入手は無料」と書くと留保に見える (依頼者 2026-11-19)。有料の申告が無ければ「無料」にする。
-  it('有料の申告があるときだけ「入手は無料」を付け、無いときは「無料」を付ける', async () => {
+  it('有料機能も有料サービスもないと申告した場合だけ無料と表示する', async () => {
     await register();
     await markListable(env.DB);
+    await declare({ paidFeatures: false, paidServices: [], restrictedAssets: false });
     expect(await listMain()).toContain('<span class="pill">Free</span>');
-    expect(await listMain()).not.toContain('Free to download');
+    expect(await detailPage()).not.toContain('For undeclared items, check the README');
     await declare({ paidFeatures: false, paidServices: ['Example Cloud'], restrictedAssets: false });
     const paid = await listMain();
     expect(paid).toContain('<span class="pill">Free to download</span>');
@@ -569,13 +593,15 @@ describe('Web', () => {
   });
 
   // 詳細の見出しの下にも、一覧と同じタグを付ける (本家と共通)。見た目はほかのタグと同じ素の .pill。
-  it('詳細の見出しの下に無料と商用利用可のタグを付け、カードの区切りの線はカードの li にだけ当てる', async () => {
+  it('詳細で料金の未申告と商用利用可を区別し、カードの区切りの線はカードの li にだけ当てる', async () => {
     await register();
     await markListable(env.DB);
     await declare({ restrictedAssets: false });
     const detail = await detailPage();
     const tags = detail.split('<ul class="tags">')[1]?.split('</ul>')[0] ?? '';
-    expect(tags).toContain('<span class="pill">Free</span>');
+    expect(tags).toContain('<span class="pill">Free to download</span>');
+    expect(tags).toContain('<span class="pill">Paid features undeclared</span>');
+    expect(tags).toContain('<span class="pill">Paid services undeclared</span>');
     expect(tags).toContain('<span class="pill">Commercial use OK</span>');
     expect(detail).not.toContain('pill declared');
     // カードの中のタグの li に点線と余白を当てない。

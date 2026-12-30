@@ -159,13 +159,19 @@ app.get('/llms.txt', (c) => {
   const origin = c.env.ORIGIN;
   const body = `# Audio Plugin Soko-kun
 
-> An independent, unofficial registry of open-source audio plugins for DAWs, designed for AI coding agents. Authors build plugins with Claude Code, publish them on GitHub Releases, and register them over MCP. Users and agents search the catalog on the web or over MCP. Not affiliated with the developers of plugin formats or DAWs.
+> An independent, unofficial registry of open-source audio plugins for DAWs. Authors publish on GitHub Releases and register over MCP. Users and agents search the catalog on the web or over MCP. Not affiliated with the developers of plugin formats or DAWs.
+
+## Register an existing plugin
+
+- Follow the [connection guide](${origin}/about?lang=en#mcp) for Codex or Claude Code. Sign in with a GitHub account that administers the repository. Connecting and signing in do not register the plugin.
+- For a check only, call submit_plugin with mode "check". Release conditions refer to GitHub Latest, the repository review reads the default branch, and draft files are not inspected. Follow the [pre-publication checklist](${origin}/submit?lang=en) before publishing.
+- To register, get the author's approval and call submit_plugin with mode "submit" after publication. For an already registered plugin, check the requested tag with list_my_plugins at least 15 minutes after publication. Do not register again or infer the new version's status from an older listing.
 
 ## Build and publish an audio plugin with AI
 
-- Install the Claude Code skill that describes the process of developing and publishing an audio plugin: \`claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\` then \`claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun\`
+- Optional Claude Code skill for development and publication: \`claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun\` then \`claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun\`
 - The supported plugin formats are listed in the [listing policy](${origin}/policy?lang=en).
-- When a plugin is listed, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Paid-only distributions without public source are not listed.
+- When a plugin is listed, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Paid-only distributions without public source are not listed. Missing declarations leave paid features, paid services and bundled asset restrictions unknown.
 
 ## MCP
 

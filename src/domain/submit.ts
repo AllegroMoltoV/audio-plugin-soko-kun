@@ -452,7 +452,7 @@ export const CHECKS_PER_DAY = 5;
 // 作者向けの最重要の文 (本家と共通)。掲載するとファイルは誰でも無料で入手でき、コードはライセンスにしたがって
 // 誰でも商用利用・再配布できる。作者が意図しない形の商用利用を、掲載の後に取り消せないため、作者が読む文の先頭に置く。
 export const AUTHOR_KEY_POINT =
-  'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as OK for commercial use. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as free.';
+  'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Undeclared items are marked as not declared.';
 
 // 確認のモードで返す .audio-soko-kun/config.json の判定。宣言は任意のため、無いこと (missing) は誤りではない。
 export interface ConfigCheck {
@@ -525,6 +525,7 @@ export type CheckResult =
       mode: 'check';
       // conditions の前に置く作者向けの最重要の文。欄の名前は本家と同じ。
       important: string;
+      scope: { untrusted: { latestTag: string | null }; releaseCommitSha: string | null; guidance: string };
       conditions: Condition<ConditionCode | DeferredConditionCode>[];
       config: ConfigCheck;
       review: { status: 'done' | 'failed' | 'unavailable'; message?: string; resumesAt?: string } & ReviewSummary;
@@ -607,6 +608,13 @@ export async function checkPlugin(env: Env, submitter: Submitter, repositoryUrl:
       ok: evaluated.conditions.every((item) => item.result === 'passed'),
       mode: 'check',
       important: AUTHOR_KEY_POINT,
+      scope: {
+        untrusted: { latestTag: evaluated.release?.tag_name ?? null },
+        releaseCommitSha: evaluated.commitSha,
+        guidance: admin
+          ? 'Release conditions refer to GitHub Latest only. A null tag means no published Latest was returned. The SHA, when available, belongs to that release. Config and review target the default branch HEAD, without a pinned SHA. No draft ZIP or source network APIs were checked. ok covers the initial conditions only. Report unchecked items, config and review separately. Before immutable publication attach all files with build provenance, and match ZIP contents to any asset declarations. Testing the extracted bundles in a host is recommended. Listing requires checks after publication.'
+          : 'Admin access was not confirmed. No release, config or review was checked.',
+      },
       conditions: admin ? [...evaluated.conditions, ...DEFERRED] : evaluated.conditions,
       config,
       review: {

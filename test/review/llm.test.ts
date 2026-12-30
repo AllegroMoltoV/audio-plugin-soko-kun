@@ -174,6 +174,23 @@ describe('A06 LLM の応答の title・fix・references', () => {
 });
 
 describe('reviewView', () => {
+  it('外部送信が判定不能で根拠もないときだけ説明の追記を条件付きにする', () => {
+    const finding = {
+      id: 'user-data-handling',
+      result: 'unclear' as const,
+      serious: false,
+      explanation: '',
+      evidence: [],
+    };
+    const view = reviewView({
+      findings: [finding, { ...finding, evidence: [{ file: 'README.md' }] }, { ...finding, result: 'not_met' }],
+      unreadFiles: [],
+    });
+    expect(view.findings[0]?.fix).toContain('alone requires no README change');
+    expect(view.findings[1]?.untrusted.evidence).toEqual([{ file: 'README.md' }]);
+    expect(view.findings.slice(1).every((item) => item.fix.startsWith('State in the README'))).toBe(true);
+  });
+
   it('保存済みのレビューにある、今は判定しない項目の指摘は返さず、規則の指摘は返す', () => {
     const view = reviewView({
       findings: [

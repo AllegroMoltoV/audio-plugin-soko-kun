@@ -107,6 +107,7 @@ export const en: Record<PageKey, PageContent> = {
         heading: 'Plugins you can submit',
         paragraphs: [
           { important: true },
+          'Already built a plugin? The development skill is optional. Connect Codex or Claude Code and sign in with a GitHub account that administers the repository. Connecting alone does not register it. After publication, send the repository URL and ask your agent to register the plugin. Connection instructions are here. {{ORIGIN}}/about?lang=en#mcp',
           'This platform lists open-source audio plugins whose author administers the GitHub repository and submits it.',
           { formats: 'Supported formats' },
           'Before submitting, check that the repository and its latest release meet the listing conditions: {{ORIGIN}}/policy',
@@ -129,8 +130,11 @@ export const en: Record<PageKey, PageContent> = {
         heading: 'Check your repository before a release',
         paragraphs: [
           'Before you publish a release, ask your AI agent to run submit_plugin in check mode. It checks the listing conditions on the latest release and reviews the latest commit of the default branch. It does not register the plugin. You can use check mode up to 5 times in 24 hours. Check mode also requires signing in with GitHub. Before the first release, check mode still returns the conditions that need a release as unchecked, with how to meet them, and checks the shape of .audio-soko-kun/config.json on the default branch. A listed release must be an immutable release, and files cannot be added to it after it is published: attach all files to a draft release first, then publish it. The rules that look for instructions to turn off a security feature or to run a downloaded command also match sentences that tell users not to do it.',
+          'For a check only, ask “Run submit_plugin in check mode without registering this repository.” A pass for the public release marked Latest on GitHub does not cover the draft. Check mode does not scan network APIs. Uncertainty alone does not require README changes. If the plugin sends data, document what it sends and where.',
           'The review follows the review criteria, which are public on GitHub: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md',
-          'Check mode does not inspect the archives or the macOS signatures, because those checks download the files in GitHub Actions after registration. The agent shows what these checks require.',
+          'Required before publishing. Put a VST 3, CLAP, LV2 or Audio Unit bundle directly in a ZIP. Exclude VST 2 from every archive. Generate build provenance for every file, including installers, in the release workflow. For macOS downloads, use Developer ID signing and Apple notarization. We do not link macOS LV2 bundles. Match any file declarations to the contents.',
+          'Recommended. Extract the draft ZIP and load the plugin on the target OS and architecture.',
+          'After publication and registration, checks cover archive contents, macOS signing and notarization, provenance, known malware and network APIs in the source.',
         ],
       },
       {
@@ -147,8 +151,10 @@ export const en: Record<PageKey, PageContent> = {
         paragraphs: [
           'This platform registers the plugin as waiting for checks. Until a release passes the checks, the plugin does not appear in search or on its own page.',
           'Checks run every 15 minutes and usually finish within a few hours.',
-          'This platform lists only releases that pass the checks. When you publish a new release on GitHub, this platform picks it up and checks it automatically. You do not need to submit it again.',
-          'To see the results, ask your AI agent to check your plugin with list_my_plugins, for example: "Check whether my plugin\'s new release is listed". The agent shows the state of each release, the reasons a release or a file is not listed, the review findings, and how to fix them.',
+          'Registered plugins automatically receive checks for the GitHub Latest release. Only releases that pass are listed. Do not register again. The interval is not a deadline.',
+          'Wait at least 15 minutes after publishing. Give your agent the tag and ask “Check this tag with list_my_plugins.” An older listing does not establish the new status. For a pending check, follow the suggested retry time. For a hold, read the reason and next steps.',
+          'If the plugin cannot be retrieved, check your connection and GitHub admin access. If only the tag is missing, check GitHub Latest. Drafts, prereleases and other releases outside Latest are not picked up by this process.',
+          'If the Latest tag is still missing after checking again later, use the developer contact on the report page. Include the repository URL, tag, publication time and last check time to help with troubleshooting. {{ORIGIN}}/report?lang=en',
           'Some releases wait for an administrator to confirm them. To explain the changes in such a release, open an issue in the repository of this platform: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/issues',
         ],
       },
@@ -252,8 +258,8 @@ export const en: Record<PageKey, PageContent> = {
       {
         heading: 'Updating and withdrawing',
         paragraphs: [
-          'To update a listing, publish a new release on GitHub. This platform picks it up automatically and lists it after it passes the checks. This platform also updates the summary from the repository description.',
-          'If a new release is not listed, ask your AI agent to check it with list_my_plugins. The agent shows the reason and how to fix it.',
+          'To update a listing, publish the new release as Latest on GitHub. This platform picks it up automatically and lists it after it passes the checks. This platform also updates the summary from the repository description.',
+          'After updating, follow the steps above to check the specific tag with list_my_plugins.',
           'To withdraw a listing, make the repository private or delete it, or send a request as described on the Report page.',
         ],
       },

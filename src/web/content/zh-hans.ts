@@ -99,6 +99,7 @@ export const zhHans: Record<PageKey, PageContent> = {
         heading: '可以提交的插件',
         paragraphs: [
           { important: true },
+          '已有插件无需安装开发技能。连接 Codex 或 Claude Code，用拥有仓库管理权限的 GitHub 账号登录。仅连接不会提交插件。发布后，请把仓库网址发给 AI 并要求提交。连接步骤见 {{ORIGIN}}/about?lang=zh-Hans#mcp',
           '本平台收录由 GitHub 仓库管理员即作者本人提交的开源音频插件。',
           { formats: '支持的格式' },
           '提交前，请确认仓库及其最新发布满足收录条件：{{ORIGIN}}/policy',
@@ -121,8 +122,11 @@ export const zhHans: Record<PageKey, PageContent> = {
         heading: '发布前检查仓库',
         paragraphs: [
           '发布之前，请让 AI 代理以检查模式运行 submit_plugin。检查模式会用最新发布判断收录条件，并审查默认分支的最新提交。检查模式不会登记插件。24 小时内最多可使用 5 次检查模式。检查模式也需要用 GitHub 登录。即使在第一次发布之前，检查模式也会把需要发布才能判断的条件作为未判断返回，并附上满足方法，同时检查默认分支上 .audio-soko-kun/config.json 的格式。上架的发布必须是不可变发布，发布后不能再添加文件：请先把所有文件附加到草稿发布，再公开发布。查找关闭安全功能的说明和运行下载内容的命令的规则，也会匹配告诉用户不要这样做的句子。',
+          '只想检查时，请说“用 submit_plugin 的检查模式检查这个仓库，不要提交”。GitHub 上标为 Latest 的公开版本通过检查，不代表草稿通过。此模式不扫描网络 API。仅因无法确定是否发送数据，无需修改 README。若有发送，请注明内容和接收方。',
           '审查遵循在 GitHub 上公开的审查标准：https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md',
-          '检查模式不会检查压缩包的内容和 macOS 签名，因为这些检查会在登记后于 GitHub Actions 中下载文件进行。代理会说明这些检查的要求。',
+          '发布前必须将 VST 3、CLAP、LV2 或 Audio Unit 包直接放入 ZIP，从所有压缩包中移除 VST 2，并通过发布工作流为包括安装程序在内的所有分发文件生成构建来源证明。提供 macOS 下载链接需要 Developer ID 签名和 Apple 公证，不提供 macOS 版 LV2 链接。已声明的分发文件信息必须与内容相符。',
+          '建议解压草稿中的 ZIP，在目标操作系统和架构上加载插件。',
+          '发布并提交后，平台检查压缩包内容、macOS 签名和公证、构建来源证明、已知恶意软件及源代码中的网络 API 等。',
         ],
       },
       {
@@ -139,8 +143,10 @@ export const zhHans: Record<PageKey, PageContent> = {
         paragraphs: [
           '本平台将插件登记为等待检查。在某个发布通过检查之前，插件不会出现在搜索结果中，也没有插件页面。',
           '检查每 15 分钟进行一次，通常在几小时内完成。',
-          '本平台只收录通过检查的发布。您在 GitHub 上发布新版本后，本平台会自动获取并检查它，无需重新提交。',
-          '要查看检查结果，请让 AI 代理用 list_my_plugins 确认您的插件，例如：“确认我的插件的新版本是否已收录”。代理会显示每个发布的状态、发布或文件未被收录的原因、审查意见以及修改方法。',
+          '已提交的插件会自动检查 GitHub Latest 版本，仅收录通过检查的版本。无需重新提交。处理周期不代表完成期限。',
+          '发布至少 15 分钟后，提供标签并请 AI“用 list_my_plugins 查看这个标签的收录状态”。请区分已收录的旧版和新版。检查中请按提示时间再次查看；若暂缓收录，请查看原因及处理方法。',
+          '若无法获取插件，请检查连接和 GitHub 管理权限。若仅缺少目标标签，请确认 GitHub Latest。草稿、预发布版等非 Latest 版本不在自动获取范围内。',
+          '稍后再次查看仍缺少 Latest 标签时，请使用举报页面上的开发者联系方式咨询。建议提供仓库网址、标签、发布时间和最后查看时间。 {{ORIGIN}}/report?lang=zh-Hans',
           '有些发布需要等待管理员确认。如需说明此类发布中的变更，请在本平台的仓库中提交 Issue：https://github.com/AllegroMoltoV/audio-plugin-soko-kun/issues',
         ],
       },
@@ -244,8 +250,8 @@ export const zhHans: Record<PageKey, PageContent> = {
       {
         heading: '更新与撤下',
         paragraphs: [
-          '更新收录内容时，请在 GitHub 上发布新版本。本平台会自动获取新版本，并在通过检查后收录。本平台也会根据仓库说明更新简介。',
-          '如果新版本未被收录，请让 AI 代理用 list_my_plugins 确认。代理会显示原因和修改方法。',
+          '更新收录内容时，请在 GitHub 上将新版本发布为 Latest。本平台会自动获取新版本，并在通过检查后收录。本平台也会根据仓库说明更新简介。',
+          '更新后，请按上述步骤用 list_my_plugins 查看对应标签。',
           '撤下收录时，请将仓库设为私有或删除仓库。您也可以按举报页面的方法申请撤下。',
         ],
       },

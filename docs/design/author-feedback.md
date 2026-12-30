@@ -54,7 +54,7 @@ sequenceDiagram
 
 作者の LLM に `list_my_plugins` を呼ばせるきっかけは、次の 2 つです。
 
-1. MCP の initialize の instructions に、次の趣旨を書く: 「プラグインの作者がリリースを出したら、時間をおいて `list_my_plugins` で掲載の状態を確かめる。`checking` の間は `checkAgainAfter` ごとに確かめ直し、指摘があれば作者に伝えて直し方を提案する」。時間の目安は 15 分以上とする。シードのプラグインの最初の掲載では、登録から掲載まで約 11 分だった ([検査と同期](scanning.md))
+1. MCPの初期化時に、公開から15分以上あけて `list_my_plugins` で対象タグを探すよう案内する。作品を取得できない場合は、リポジトリID、GitHubアカウント、管理権限を確認する。作品を取得できても対象タグが見つからない場合は、過去の版とGitHubのLatestを確認する。自動で取り込む対象はLatestに限る。Latestが未表示のままなら時間をおいて再確認し、未表示が続く場合に `/report` の一般の連絡先を案内する。登録済みの作品を再登録しない。対象の版が `checking` なら、その版の `checkAgainAfter` に再確認する
 2. 作者向けのスキル `audio-plugin-dev` の掲載の段には、この確認の結果として成り立つ状態を書く。確認の時期は instructions が示す。instructions と登録の方法のページ (`/submit`) では、スキルの導入の方法を案内する
 
 作者向けのスキル `audio-plugin-dev` は、Claude Code のプラグイン `audio-soko-kun-plugin-dev` として本サービスのリポジトリの `plugins/` に置きます。配信プラグイン倉庫くんの streaming-plugin-dev と同じく、各段階の終わりに成り立つ状態を審査の ID とともに書き、条件の中身と直し方は審査の基準と確認のモードに任せます。オーディオプラグイン向けのプロジェクトの雛形を `templates/project/` に置きます。プラグインは本サービスの MCP サーバーの登録を同梱します。作者は `claude plugin marketplace add AllegroMoltoV/audio-plugin-soko-kun` と `claude plugin install audio-soko-kun-plugin-dev@audio-plugin-soko-kun` で導入します。
@@ -266,6 +266,11 @@ sequenceDiagram
   "ok": false,
   "mode": "check",
   "important": "If you list a plugin on Audio Plugin Soko-kun, anyone can download its files for free from GitHub, and anyone can use and redistribute its code commercially under its license. ...",
+  "scope": {
+    "untrusted": { "latestTag": null },
+    "releaseCommitSha": null,
+    "guidance": "Release conditions refer to GitHub Latest only. ..."
+  },
   "conditions": [
     { "code": "not_admin", "result": "passed" },
     { "code": "no_release", "result": "failed", "message": "The repository has no published release.", "fix": "Publish a release on GitHub with the plugin files attached." },
@@ -278,11 +283,11 @@ sequenceDiagram
 }
 ```
 
-`important` は、`conditions` の前に置く作者向けの最重要の文です。固定の文で、配信プラグイン倉庫くんと同じ欄の名前です。条件は最新のリリースで判定し、レビューは既定のブランチの最新のコミットのファイルで行います。リリースがまだ無いときは、`no_release` の後の条件 (`not_immutable`・`no_verifiable_asset`・`unsupported_tag`・`no_license`・`no_archive`・`no_attestation`) を `unchecked` として、直し方とともに返します。不変のリリースは公開の後に直せないため、作者が公開の前に条件を知れるようにするためです。リポジトリの不変のリリースの設定を読む API は管理者の読み取りの権限を求め、本サービスのサインインは権限を求めないため使いません。
+`important` は、`conditions` の前に置く作者向けの最重要の文です。固定の文で、配信プラグイン倉庫くんと同じ欄の名前です。リリースに依存する条件の対象はGitHubのLatestです。`scope.untrusted.latestTag` に取得したタグ、`scope.releaseCommitSha` にそのタグから解決したコミットのSHAを返します。取得していない値は `null` です。`scope.guidance` で検査範囲を伝えます。`ok` が示すのは登録時の条件の判定結果です。未判定の条件、宣言ファイル、レビューの結果を個別に示します。レビューと宣言ファイルの確認では既定のブランチを参照し、コミットのSHAを固定しません。リリースがまだ無いときは、`no_release` の後の条件 (`not_immutable`・`no_verifiable_asset`・`unsupported_tag`・`no_license`・`no_archive`・`no_attestation`) を `unchecked` として、直し方とともに返します。不変のリリースは公開の後に直せないため、作者が公開の前に条件を知れるようにするためです。リポジトリの不変のリリースの設定を読む API は管理者の読み取りの権限を求め、本サービスのサインインは権限を求めないため使いません。
 
 あわせて、既定のブランチの `.audio-soko-kun/config.json` の形を確かめ、`config` の結果を返します。作者の申告の形の誤りは、`list_my_plugins` と同じ固定のコードと文言で `config` の `notices` に入れ、`result` は `ok` のままにします。申告の値は応答に含めず、レビューの事実の行にだけ渡します。結果は `ok`・`missing`・`invalid` で、外部呼び出しの予算が残っていないとき、管理者でないとき、GitHub がレート制限と障害以外の失敗を返したときは `unchecked` です。宣言は任意のため、`missing` は誤りではありません。宣言した配布物 (`assets`) とアーカイブの中身の照合と、カテゴリの推定は、中身の検査 (GitHub Actions) を終えた版でしか行えないため、確認のモードでは形だけを確かめます。
 
-中身の検査と macOS の署名と公証の判定は、確認のモードでは行わず、それぞれの条件の説明だけを返します。どちらも GitHub Actions で配布物を取得して行うためです。また、確認のモードを使う公開前のリリースには、まだ配布物がありません。通信の API の検出も新しい版にだけ行うため、確認のモードの `user-data-handling` は README とワークフローだけで判定します。`no-security-bypass` と `no-terminal-paste` は、README に加えて、README 以外の文書も新しい版の検査と同じ選び方で照合します ([検査と同期](scanning.md) の「README 以外の文書の照合」)。照合できなかったときも重大の指摘にします。新しい版の検査でだけ当たると、作者は不変のリリースの公開の後にしか直せないためです。
+中身の検査と macOS の署名と公証の判定は、確認のモードでは行わず、それぞれの条件の説明だけを返します。どちらも GitHub Actions で配布物を取得して行うためです。下書きに添付済みの配布物も確認のモードの対象外です。通信の API の検出も新しい版にだけ行うため、確認のモードの `user-data-handling` は README とワークフローだけで判定します。送信の根拠がなく、未走査で判定できないだけならREADMEの修正を求めません。送信がある場合は送信先と内容の明記を促します。`no-security-bypass` と `no-terminal-paste` は、README に加えて、README 以外の文書も新しい版の検査と同じ選び方で照合します ([検査と同期](scanning.md) の「README 以外の文書の照合」)。照合できなかったときも重大の指摘にします。新しい版の検査でだけ当たると、作者は不変のリリースの公開の後にしか直せないためです。
 
 AI Gateway の支出の上限、Workers AI の無料枠の不足、混雑でレビューできなかったときは、`review` の `status` を `unavailable` にし、理由を返します。支出の上限と無料枠の不足では、再開の時刻 `resumesAt` も返します。この要求は回数に数えません。確認のモードは GitHub のアカウントごとに直近 24 時間で 5 回までにします。上限を超えた要求には、`code` が `rate_limited` の応答に、次に使える時刻 `resumesAt` を付けて返します。時刻は、直近 24 時間の利用を新しい順に並べた 5 番目の 24 時間後です。作者の LLM が、待つ時間の分からないまま呼び直したり、作者に曖昧な説明をしたりしないようにするためです。名前は、レビューの再開の時刻と同じ `resumesAt` にそろえます。
 
