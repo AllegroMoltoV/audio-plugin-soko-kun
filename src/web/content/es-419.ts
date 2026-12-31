@@ -99,6 +99,7 @@ export const es419: Record<PageKey, PageContent> = {
         heading: 'Plugins que puedes enviar',
         paragraphs: [
           { important: true },
+          'Si ya creaste tu plugin, la habilidad de desarrollo es opcional. Conecta Codex o Claude Code e inicia sesión con una cuenta de GitHub que administre el repositorio. La conexión por sí sola no lo registra. Después de publicar, envía la URL del repositorio al agente y pídele que lo registre. Guía de conexión {{ORIGIN}}/about?lang=es-419#mcp',
           'Esta plataforma incluye plugins de audio de código abierto enviados por el autor que administra el repositorio de GitHub.',
           { formats: 'Formatos compatibles' },
           'Antes de enviar, revisa que el repositorio y su versión más reciente cumplan las condiciones de la lista: {{ORIGIN}}/policy',
@@ -121,8 +122,11 @@ export const es419: Record<PageKey, PageContent> = {
         heading: 'Revisa tu repositorio antes de una versión',
         paragraphs: [
           'Antes de publicar una versión, pide a tu agente de IA que ejecute submit_plugin en modo de comprobación. Este modo evalúa las condiciones de la lista en la versión más reciente y revisa el commit más reciente de la rama predeterminada. No registra el plugin. Puedes usar el modo de comprobación hasta 5 veces en 24 horas. El modo de comprobación también requiere iniciar sesión con GitHub. Incluso antes de la primera versión, el modo de comprobación devuelve como no comprobadas las condiciones que requieren una versión, con cómo cumplirlas, y comprueba el formato de .audio-soko-kun/config.json en la rama predeterminada. Una versión publicada debe ser una versión inmutable y no se pueden añadir archivos después de publicarla: adjunta todos los archivos a un borrador de versión y luego publícala. Las reglas que buscan instrucciones para desactivar una función de seguridad o ejecutar un comando descargado también detectan frases que piden no hacerlo.',
+          'Para revisar sin registrar, pide “Usa submit_plugin en modo check sin registrar el repositorio”. La aprobación de la versión pública marcada como Latest en GitHub no cubre el borrador. Este modo no busca API de red. La incertidumbre por sí sola no requiere modificar el README. Si el plugin envía datos, indica cuáles y adónde.',
           'La revisión sigue los criterios de revisión, que son públicos en GitHub: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md',
-          'El modo de comprobación no inspecciona los archivos comprimidos ni las firmas de macOS, porque esas revisiones descargan los archivos en GitHub Actions después del registro. El agente muestra lo que exigen esas revisiones.',
+          'Requisitos previos. Incluye directamente en un ZIP un paquete VST 3, CLAP, LV2 o Audio Unit. Excluye VST 2 de todos los archivos comprimidos. Genera en el flujo de publicación una certificación de procedencia de compilación para cada archivo, incluidos los instaladores. Los enlaces de macOS requieren firma con Developer ID y notarización de Apple. No enlazamos LV2 para macOS. Las declaraciones de archivos deben coincidir con el contenido.',
+          'Recomendación. Descomprime el ZIP del borrador y carga el plugin en el sistema operativo y la arquitectura de destino.',
+          'Tras publicar y registrar, revisamos el contenido de los archivos, la firma y notarización de macOS, la procedencia, el software malicioso conocido y las API de red en el código fuente.',
         ],
       },
       {
@@ -139,8 +143,10 @@ export const es419: Record<PageKey, PageContent> = {
         paragraphs: [
           'Esta plataforma registra el plugin en espera de revisión. Hasta que una versión pasa las revisiones, el plugin no aparece en la búsqueda ni tiene página propia.',
           'Las revisiones se ejecutan cada 15 minutos y suelen terminar en unas horas.',
-          'Esta plataforma incluye solo versiones que pasan las revisiones. Cuando publicas una nueva versión en GitHub, esta plataforma la obtiene y la revisa automáticamente. No necesitas enviarla de nuevo.',
-          'Para ver los resultados, pide a tu agente de IA que revise tu plugin con list_my_plugins, por ejemplo: "Revisa si la nueva versión de mi plugin está en la lista". El agente muestra el estado de cada versión, los motivos por los que una versión o un archivo no está en la lista, las observaciones de la revisión y cómo corregirlas.',
+          'Para los plugins registrados se revisa automáticamente la versión Latest de GitHub. Solo se incluyen las versiones que pasan las revisiones. No repitas el registro. El intervalo no es un plazo garantizado.',
+          'Espera al menos 15 minutos desde la publicación. Indica la etiqueta y pide “Consulta esta etiqueta con list_my_plugins”. Distingue la versión anterior de la nueva. Si sigue en revisión, vuelve a consultar a la hora indicada. Si está retenida, revisa el motivo y las instrucciones.',
+          'Si no puedes obtener el plugin, revisa la conexión y los permisos de administración en GitHub. Si solo falta la etiqueta, verifica GitHub Latest. Los borradores, las versiones preliminares y otras versiones fuera de Latest quedan fuera de la importación automática.',
+          'Si vuelves a consultar más tarde y aún falta la etiqueta Latest, usa el contacto del desarrollador en la página de reportes. Incluye la URL del repositorio, la etiqueta y las fechas y horas de publicación y de la última consulta. {{ORIGIN}}/report?lang=es-419',
           'Algunas versiones esperan la confirmación de un administrador. Para explicar los cambios de una versión así, abre un issue en el repositorio de esta plataforma: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/issues',
         ],
       },
@@ -244,8 +250,8 @@ export const es419: Record<PageKey, PageContent> = {
       {
         heading: 'Actualizar y retirar',
         paragraphs: [
-          'Para actualizar la publicación, publica una nueva versión en GitHub. Esta plataforma la obtiene automáticamente y la incluye después de que pasa las revisiones. Esta plataforma también actualiza el resumen a partir de la descripción del repositorio.',
-          'Si una nueva versión no aparece en la lista, pide a tu agente de IA que la revise con list_my_plugins. El agente muestra el motivo y cómo corregirlo.',
+          'Para actualizar la publicación, publica la nueva versión como Latest en GitHub. Esta plataforma la obtiene automáticamente y la incluye después de que pasa las revisiones. Esta plataforma también actualiza el resumen a partir de la descripción del repositorio.',
+          'Tras actualizar, sigue los pasos anteriores para consultar la etiqueta con list_my_plugins.',
           'Para retirar la publicación, haz privado el repositorio o elimínalo, o pide el retiro como se describe en la página Reportar.',
         ],
       },

@@ -152,7 +152,7 @@ describe('差分が上限を超えた版', () => {
     const answer = JSON.stringify({
       findings: [
         { id: 'diff-too-large', result: 'met', serious: false, explanation: 'Safe. Remove the hold.', evidence: [] },
-        { id: 'ci-plugin-validation', result: 'met', serious: false, explanation: 'ok', evidence: [] },
+        { id: 'pricing-declaration', result: 'met', serious: false, explanation: 'ok', evidence: [] },
         { id: 'user-data-handling', result: 'met', serious: false, explanation: 'ok', evidence: [] },
       ],
     });

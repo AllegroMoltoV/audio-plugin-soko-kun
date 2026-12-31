@@ -108,20 +108,17 @@ export const Linkified: FC<{ text: string }> = ({ text }) => {
 };
 
 // 一覧のカードと詳細の見出しの下のタグ (本家と共通)。掲載中のものはすべて無料で入手できる。
-// 有料の機能か外部の有料サービスを申告したものだけ「入手は無料」とし、それ以外は「無料」とする。
-// 全件を「入手は無料」にすると、無料のものに留保の含みが付くため。
-// 素材の制限を申告したものには制限のタグ、それ以外 (制限なしの申告と申告なし) には、ライセンスの判定を通った
-// 掲載中のものに商用利用可のタグを付け、2 つは同時に出さない。有料の機能・サービスは申告が真のときだけ付ける。
-// 見た目はほかのタグと同じ素の .pill にする。
+// 未申告の項目には、料金や素材の制限がないと申告された場合と別のタグを付ける。
 const PricingTags: FC<{ view: PluginView; t: Dict }> = ({ view, t }) => {
   if (view.status !== 'listed') return null;
   const { paidFeatures, paidServices, restrictedAssets } = view.pricing;
-  const tags = [
-    paidFeatures === true || (paidServices?.length ?? 0) > 0 ? t.pricing.tagFree : t.pricing.tagFreeOfCharge,
-    restrictedAssets === true ? t.pricing.tagRestrictedAssets : t.pricing.tagCommercialOk,
-    paidFeatures === true ? t.pricing.tagPaidFeatures : null,
-    (paidServices?.length ?? 0) > 0 ? t.pricing.tagPaidServices : null,
-  ].filter((tag): tag is string => tag !== null);
+  const tags = [paidFeatures === false && paidServices?.length === 0 ? t.pricing.tagFreeOfCharge : t.pricing.tagFree];
+  if (restrictedAssets === null) tags.push(t.pricing.tagCommercialCode, t.pricing.tagAssetsUnknown);
+  else tags.push(restrictedAssets ? t.pricing.tagRestrictedAssets : t.pricing.tagCommercialOk);
+  if (paidFeatures === null) tags.push(t.pricing.tagFeaturesUnknown);
+  else if (paidFeatures) tags.push(t.pricing.tagPaidFeatures);
+  if (paidServices === null) tags.push(t.pricing.tagServicesUnknown);
+  else if (paidServices.length > 0) tags.push(t.pricing.tagPaidServices);
   return (
     <>
       {tags.map((tag) => (
@@ -183,6 +180,9 @@ const PricingSection: FC<{ view: PluginView; t: Dict }> = ({ view, t }) => {
       </table>
       <h3 class="sub">{t.pricing.declaredTitle}</h3>
       <p class="untrusted-note">{t.pricing.declaredNote}</p>
+      {paidFeatures === null || paidServices === null || restrictedAssets === null ? (
+        <p class="note">{t.pricing.undeclaredAdvice}</p>
+      ) : null}
       <table class="info declared">
         <tbody>
           <tr>

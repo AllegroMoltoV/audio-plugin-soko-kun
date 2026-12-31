@@ -5,13 +5,13 @@ description: The process of developing and publishing an audio plugin, from plan
 
 # Developing and publishing an audio plugin
 
-Audio Plugin Soko-kun (音のプラグイン倉庫くん) is a free catalog of open-source audio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/audio-soko-kun.md](references/audio-soko-kun.md)) returns each finding with its fix. This skill states when the criteria must hold.
+Audio Plugin Soko-kun (音のプラグイン倉庫くん) is a free catalog of open-source audio plugins that checks releases selected as GitHub Latest against its review criteria: https://github.com/AllegroMoltoV/audio-plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/audio-soko-kun.md](references/audio-soko-kun.md)) returns findings and guidance. This skill states when the criteria must hold.
 
 ## Tell the author this first
 
 Before planning, tell the author the following and confirm that it matches their intent:
 
-> When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as OK for commercial use. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Without the declaration, the plugin is shown as free.
+> When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .audio-soko-kun/config.json. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .audio-soko-kun/config.json. Undeclared items are marked as not declared.
 
 ## Rules for every stage
 
@@ -56,11 +56,11 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 4. Add a GUI
 
-- The GUI opens and closes under the validators in CI on each operating system (`ci-plugin-validation`), and the author has checked it in a DAW.
+- The GUI opens and closes under the validators in CI on each operating system, and the author has checked it in a DAW.
 
 ### 5. Test in CI
 
-- CI loads the built plugins into the validators on each operating system to list (`ci-plugin-validation`).
+- CI loads the built plugins into the validators on each operating system to list.
 - Before the first release, the workflows and their scripts are final: least-privilege permissions, actions pinned to commit SHAs (`ci-hardening`), and the template's pinned versions updated to the newest releases. Later changes to them hold the next release for an administrator (`diff-workflow-changed`), and a release signed by a workflow with another file path fails `attestation`.
 
 ### 6. Release
@@ -68,6 +68,8 @@ Before planning, tell the author the following and confirm that it matches their
 - The listing uses the agreed display name and images. Reuse suitable assets from the README or elsewhere. If an agreed asset is unavailable, discuss alternatives with the author.
 - Before tagging, the listing configuration and image files in the release commit meet the current listing guide.
 - Before each release, run `submit_plugin` in `check` mode and show the author the results.
+- Separate checks of GitHub Latest from the review of the default branch. Report failures, unchecked items, evidence and any missing inputs. Do not infer a tag or commit. The check does not scan network APIs. An unclear result without evidence of transmission alone requires no README edit. If the plugin sends data, follow stage 3.
+- Before publishing, attach all files to the draft and check the contents of each zip. Recommend loading the extracted bundles on their target systems. The service inspects archives and verifies macOS signatures and notarization after publication.
 - If completing the check requires waiting or retrying later, immediately ask the author to choose between:
   - Waiting for the check to complete or become available.
   - Proceeding with the release without the completed check.
@@ -78,5 +80,6 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 7. List on Audio Plugin Soko-kun
 
-- The plugin is registered and listed, `list_my_plugins` shows no blocker that waits for the author, and the author has seen the review findings and the `notices`.
+- Register the repository once. At least 15 minutes after publication, use `list_my_plugins` to verify that the requested tag is listed. Show the author all blockers, review findings and `notices`. While checking, follow `checkAgainAfter`.
+- If the plugin is missing, verify GitHub sign-in and repository administrator access. If the plugin is present but the tag is missing, check GitHub Latest. An older listing says nothing about the new tag. For a missing Latest release, recheck later without registering again. Checks usually finish within a few hours. For persistent omissions, use the developer contact on https://audio-soko-kun.a11v.dev/report?lang=en .
 - Images sync periodically after a release is listed. Missing images immediately after listing are expected and do not by themselves indicate a bug. Allow time for synchronization, then verify that the public listing shows the agreed display name and images. Report any remaining discrepancy to the author.
