@@ -1,6 +1,6 @@
 // Web の危険側の境界: 外部メタデータによる XSS、検査前のプラグインの公開、スクリプトの許可。
 import { env, SELF } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { submitPlugin } from '../src/domain/submit';
 import { publish } from '../src/statistics';
 import { aiSearchUrl } from '../src/web/app';
@@ -33,6 +33,27 @@ async function register(): Promise<void> {
 }
 
 describe('Web', () => {
+  it('日本時間の年越し後に同じWorkerでフッターの末年を更新する', async () => {
+    await register();
+    await markListable(env.DB);
+    try {
+      for (const [time, years] of [
+        ['2026-12-31T14:59:59Z', '2026'],
+        ['2026-12-31T15:00:00Z', '2026–2027'],
+        ['2027-12-31T15:00:00Z', '2026–2028'],
+      ] as const) {
+        vi.setSystemTime(new Date(time));
+        for (const path of ['/', '/about', `/plugins/${OWNER}/${REPO}`]) {
+          const response = await SELF.fetch(`${ORIGIN}${path}?lang=en`);
+          expect(response.status).toBe(200);
+          expect(await response.text()).toContain(`© ${years} AllegroMoltoV`);
+        }
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('掲載リポジトリへのリンクだけで参照元を許可し、別の配布先には送らない', async () => {
     await register();
     await markListable(env.DB);

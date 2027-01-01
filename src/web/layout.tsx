@@ -162,6 +162,8 @@ export const ContactButton: FC<{ t: Dict; lang: Lang }> = ({ t, lang }) => (
   </form>
 );
 
+const copyrightYear = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Tokyo', year: 'numeric' });
+
 export const Layout: FC<{ meta: PageMeta; side: Child; sideNarrow: Child; children?: Child }> = ({
   meta,
   side,
@@ -169,6 +171,8 @@ export const Layout: FC<{ meta: PageMeta; side: Child; sideNarrow: Child; childr
   children,
 }) => {
   const { lang, t } = meta;
+  const year = copyrightYear.format(new Date());
+  const years = year > '2026' ? `2026–${year}` : '2026';
   // doctype が無いと互換モードで描画され、フォームの余白などが標準と変わる。
   return (
     <>
@@ -329,7 +333,7 @@ export const Layout: FC<{ meta: PageMeta; side: Child; sideNarrow: Child; childr
                 <a href={`${SISTER_ORIGIN}${withLang('/', lang)}`}>{t.sister.name}</a>
                 {t.sister.after}
               </p>
-              <p class="copyright">© 2026 AllegroMoltoV</p>
+              <p class="copyright">© {years} AllegroMoltoV</p>
             </div>
           </footer>
         </body>
